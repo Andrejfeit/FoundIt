@@ -1,0 +1,85 @@
+<resources>
+    <string name="app_name">FoundIt</string>
+
+    <!-- Login / Register -->
+    <string name="login_title">Welcome to FoundIt</string>
+    <string name="login_subtitle">Lost &amp; found in Skopje</string>
+    <string name="register_title">Create an account</string>
+    <string name="hint_full_name">Full name</string>
+    <string name="hint_username">Username</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_confirm_password">Confirm password</string>
+    <string name="btn_login">Log in</string>
+    <string name="btn_register">Register</string>
+    <string name="login_no_account">Don\'t have an account? Register</string>
+    <string name="register_have_account">Already have an account? Log in</string>
+    <string name="error_name_required">Please enter your full name</string>
+    <string name="error_username_required">Please enter your username</string>
+    <string name="error_username_wrong">Wrong username</string>
+    <string name="error_email_required">Please enter your email</string>
+    <string name="error_email_invalid">Please enter a valid email address</string>
+    <string name="error_password_required">Please enter your password</string>
+    <string name="error_password_short">Password must be at least 6 characters</string>
+    <string name="error_passwords_mismatch">Passwords do not match</string>
+    <string name="toast_login_success">Welcome back!</string>
+    <string name="toast_register_success">Account created. You can now log in.</string>
+    <string name="toast_logged_out">You have been logged out</string>
+
+    <!-- Main screen -->
+    <string name="action_add_item">Add item</string>
+    <string name="action_logout">Logout</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_lost">Lost</string>
+    <string name="nav_found">Found</string>
+    <string name="nav_locations">Locations</string>
+    <string name="title_home">All reported items</string>
+    <string name="title_lost">Lost items</string>
+    <string name="title_found">Found items</string>
+    <string name="title_locations">Items by location</string>
+    <string name="empty_items">No items to show yet</string>
+
+    <!-- Item -->
+    <string name="type_lost">Lost</string>
+    <string name="type_found">Found</string>
+    <string name="item_meta">%1$s · %2$s</string>
+    <string name="location_item_line">• %1$s (%2$s)</string>
+    <plurals name="location_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+
+    <!-- Details -->
+    <string name="title_details">Item details</string>
+    <string name="label_type">Type</string>
+    <string name="label_category">Category</string>
+    <string name="label_location">Location</string>
+    <string name="label_date">Date</string>
+    <string name="label_description">Description</string>
+    <string name="btn_contact">Contact</string>
+    <string name="btn_mark_returned">Mark as returned</string>
+    <string name="toast_contact">Contacting the person who reported \"%1$s\"…</string>
+    <string name="toast_marked_returned">\"%1$s\" marked as returned</string>
+
+    <!-- Add item -->
+    <string name="title_add_item">Report an item</string>
+    <string name="hint_item_name">Item name</string>
+    <string name="hint_description">Description</string>
+    <string name="hint_location">Location (e.g. City Mall)</string>
+    <string name="label_item_was">This item was</string>
+    <string name="btn_save_item">Save item</string>
+    <string name="error_item_name_required">Please enter the item name</string>
+    <string name="error_location_required">Please enter the location</string>
+    <string name="error_type_required">Please choose Lost or Found</string>
+    <string name="toast_item_added">Item added</string>
+
+    <string-array name="categories">
+        <item>Documents</item>
+        <item>Keys</item>
+        <item>Wallet</item>
+        <item>Electronics</item>
+        <item>Bag</item>
+        <item>Clothing</item>
+        <item>Other</item>
+    </string-array>
+</resources>

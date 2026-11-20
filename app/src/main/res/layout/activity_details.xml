@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/details_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".DetailsActivity">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:title="@string/title_details" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/details_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+
+            <TextView
+                android:id="@+id/details_type"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_badge"
+                android:paddingStart="10dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="2dp"
+                android:textColor="@color/white"
+                android:textAppearance="?attr/textAppearanceLabelLarge" />
+
+            <TextView
+                style="@style/DetailsLabel"
+                android:text="@string/label_category" />
+
+            <TextView
+                android:id="@+id/details_category"
+                style="@style/DetailsValue" />
+
+            <TextView
+                style="@style/DetailsLabel"
+                android:text="@string/label_location" />
+
+            <TextView
+                android:id="@+id/details_location"
+                style="@style/DetailsValue" />
+
+            <TextView
+                style="@style/DetailsLabel"
+                android:text="@string/label_date" />
+
+            <TextView
+                android:id="@+id/details_date"
+                style="@style/DetailsValue" />
+
+            <TextView
+                style="@style/DetailsLabel"
+                android:text="@string/label_description" />
+
+            <TextView
+                android:id="@+id/details_description"
+                style="@style/DetailsValue" />
+
+            <Button
+                android:id="@+id/btn_contact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/btn_contact" />
+
+            <Button
+                android:id="@+id/btn_mark_returned"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/btn_mark_returned" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

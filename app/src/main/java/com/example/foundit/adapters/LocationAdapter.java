@@ -1,0 +1,87 @@
+package com.example.foundit.adapters;
+
+import android.content.Context;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.foundit.R;
+import com.example.foundit.models.Item;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One card per location, listing the items reported there (text only, the map comes later).
+ */
+public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.LocationViewHolder> {
+
+    private final List<String> locations = new ArrayList<>();
+    private final List<List<Item>> itemsPerLocation = new ArrayList<>();
+
+    public void setGroups(Map<String, List<Item>> groups) {
+        locations.clear();
+        itemsPerLocation.clear();
+        for (Map.Entry<String, List<Item>> entry : groups.entrySet()) {
+            locations.add(entry.getKey());
+            itemsPerLocation.add(entry.getValue());
+        }
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public LocationViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.location_row, parent, false);
+        return new LocationViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull LocationViewHolder holder, int position) {
+        Context context = holder.itemView.getContext();
+        List<Item> items = itemsPerLocation.get(position);
+
+        holder.name.setText(locations.get(position));
+        holder.count.setText(context.getResources().getQuantityString(
+                R.plurals.location_item_count, items.size(), items.size()));
+
+        StringBuilder lines = new StringBuilder();
+        for (Item item : items) {
+            if (lines.length() > 0) {
+                lines.append('\n');
+            }
+            String typeLabel;
+            if (item.getType() == Item.Type.LOST) {
+                typeLabel = context.getString(R.string.type_lost);
+            } else {
+                typeLabel = context.getString(R.string.type_found);
+            }
+            lines.append(context.getString(R.string.location_item_line, item.getName(), typeLabel));
+        }
+        holder.items.setText(lines.toString());
+    }
+
+    @Override
+    public int getItemCount() {
+        return locations.size();
+    }
+
+    static class LocationViewHolder extends RecyclerView.ViewHolder {
+        final TextView name;
+        final TextView count;
+        final TextView items;
+
+        LocationViewHolder(@NonNull View itemView) {
+            super(itemView);
+            name = itemView.findViewById(R.id.location_name);
+            count = itemView.findViewById(R.id.location_count);
+            items = itemView.findViewById(R.id.location_items);
+        }
+    }
+}
