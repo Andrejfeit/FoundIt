@@ -1,31 +1,67 @@
 package com.example.foundit;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.Address;
+import android.location.Geocoder;
+import android.location.Location;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.RadioGroup;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
-import com.example.foundit.models.FakeData;
+import com.example.foundit.db.ItemRepository;
 import com.example.foundit.models.Item;
 import com.example.foundit.utils.InsetsHelper;
+import com.example.foundit.utils.SessionManager;
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
+import com.google.android.gms.tasks.CancellationTokenSource;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
- * Form for reporting a new lost or found item. Saves into FakeData (in memory).
+ * Form for reporting a new lost or found item, or editing an existing one
+ * (when EXTRA_ITEM_ID is passed). Saves into the SQLite database.
  */
 public class AddItemActivity extends AppCompatActivity {
+
+    /** Optional: id of the item to edit. Without it the form creates a new item. */
+    public static final String EXTRA_ITEM_ID = "com.example.foundit.EXTRA_ITEM_ID";
+
+    public static final String DATE_FORMAT = "dd.MM.yyyy";
+
+    private static final String STATE_PHOTO = "photo";
+    private static final String STATE_LAT = "lat";
+    private static final String STATE_LNG = "lng";
 
     private TextInputLayout nameLayout;
     private TextInputLayout locationLayout;
@@ -34,6 +70,34 @@ public class AddItemActivity extends AppCompatActivity {
     private TextInputEditText locationInput;
     private Spinner categorySpinner;
     private RadioGroup typeGroup;
+    private TextView coordinatesView;
+    private ProgressBar locationProgress;
+    private Button locationButton;
+    private ImageView photoPreview;
+    private Button pickPhotoButton;
+    private Button removePhotoButton;
+
+    private ItemRepository repository;
+    private FusedLocationProviderClient locationClient;
+    private CancellationTokenSource locationCancellation;
+
+    /** The item being edited, or null when adding a new one. */
+    @Nullable
+    private Item editingItem;
+    @Nullable
+    private String photoUri;
+    @Nullable
+    private Double latitude;
+    @Nullable
+    private Double longitude;
+
+    private final ActivityResultLauncher<String[]> locationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
+                    this::onLocationPermissionResult);
+
+    private final ActivityResultLauncher<String[]> pickPhotoLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(),
+                    this::onPhotoPicked);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +105,9 @@ public class AddItemActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_add_item);
         InsetsHelper.applySystemBarPadding(findViewById(R.id.add_item_root), true);
+
+        repository = new ItemRepository(this);
+        locationClient = LocationServices.getFusedLocationProviderClient(this);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -55,6 +122,12 @@ public class AddItemActivity extends AppCompatActivity {
         locationInput = findViewById(R.id.add_location);
         categorySpinner = findViewById(R.id.add_category);
         typeGroup = findViewById(R.id.add_type_group);
+        coordinatesView = findViewById(R.id.add_coordinates);
+        locationProgress = findViewById(R.id.location_progress);
+        locationButton = findViewById(R.id.btn_use_location);
+        photoPreview = findViewById(R.id.add_photo_preview);
+        pickPhotoButton = findViewById(R.id.btn_pick_photo);
+        removePhotoButton = findViewById(R.id.btn_remove_photo);
 
         ArrayAdapter<CharSequence> categoryAdapter = ArrayAdapter.createFromResource(
                 this, R.array.categories, android.R.layout.simple_spinner_item);
@@ -63,7 +136,79 @@ public class AddItemActivity extends AppCompatActivity {
 
         Button saveButton = findViewById(R.id.btn_save_item);
         saveButton.setOnClickListener(v -> saveItem());
+        locationButton.setOnClickListener(v -> requestCurrentLocation());
+        pickPhotoButton.setOnClickListener(v -> pickPhotoLauncher.launch(new String[]{"image/*"}));
+        removePhotoButton.setOnClickListener(v -> {
+            photoUri = null;
+            showPhoto();
+        });
+
+        long editId = getIntent().getLongExtra(EXTRA_ITEM_ID, -1);
+        if (editId != -1) {
+            editingItem = repository.getById(editId);
+            if (editingItem == null) {
+                Toast.makeText(this, R.string.toast_item_not_found, Toast.LENGTH_SHORT).show();
+                finish();
+                return;
+            }
+            toolbar.setTitle(R.string.title_edit_item);
+            saveButton.setText(R.string.btn_update_item);
+            if (savedInstanceState == null) {
+                fillForm(editingItem);
+            }
+        }
+
+        if (savedInstanceState != null) {
+            photoUri = savedInstanceState.getString(STATE_PHOTO);
+            if (savedInstanceState.containsKey(STATE_LAT)) {
+                latitude = savedInstanceState.getDouble(STATE_LAT);
+                longitude = savedInstanceState.getDouble(STATE_LNG);
+            }
+        }
+        showCoordinates();
+        showPhoto();
     }
+
+    private void fillForm(Item item) {
+        nameInput.setText(item.getName());
+        descriptionInput.setText(item.getDescription());
+        locationInput.setText(item.getLocation());
+        String[] categories = getResources().getStringArray(R.array.categories);
+        for (int i = 0; i < categories.length; i++) {
+            if (categories[i].equals(item.getCategory())) {
+                categorySpinner.setSelection(i);
+                break;
+            }
+        }
+        if (item.getType() == Item.Type.LOST) {
+            typeGroup.check(R.id.radio_lost);
+        } else {
+            typeGroup.check(R.id.radio_found);
+        }
+        latitude = item.getLatitude();
+        longitude = item.getLongitude();
+        photoUri = item.getPhoto();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_PHOTO, photoUri);
+        if (latitude != null && longitude != null) {
+            outState.putDouble(STATE_LAT, latitude);
+            outState.putDouble(STATE_LNG, longitude);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (locationCancellation != null) {
+            locationCancellation.cancel();
+        }
+        super.onDestroy();
+    }
+
+    // ---- Saving ----
 
     private void saveItem() {
         nameLayout.setError(null);
@@ -96,11 +241,220 @@ public class AddItemActivity extends AppCompatActivity {
             return;
         }
 
-        String today = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(new Date());
-        FakeData.addItem(name, description, category, today, location, type);
+        boolean ok;
+        if (editingItem == null) {
+            String today = new SimpleDateFormat(DATE_FORMAT, Locale.getDefault()).format(new Date());
+            Item item = new Item(name, description, category, today, location, type);
+            item.setCoordinates(latitude, longitude);
+            item.setPhoto(photoUri);
+            item.setOwnerUsername(SessionManager.getUsername(this));
+            ok = repository.insert(item) != -1;
+            if (ok) {
+                Toast.makeText(this, R.string.toast_item_added, Toast.LENGTH_SHORT).show();
+            }
+        } else {
+            editingItem.setName(name);
+            editingItem.setDescription(description);
+            editingItem.setCategory(category);
+            editingItem.setLocation(location);
+            editingItem.setType(type);
+            editingItem.setCoordinates(latitude, longitude);
+            editingItem.setPhoto(photoUri);
+            ok = repository.update(editingItem);
+            if (ok) {
+                Toast.makeText(this, R.string.toast_item_updated, Toast.LENGTH_SHORT).show();
+            }
+        }
 
-        Toast.makeText(this, R.string.toast_item_added, Toast.LENGTH_SHORT).show();
-        finish();
+        if (ok) {
+            finish();
+        } else {
+            Toast.makeText(this, R.string.toast_save_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ---- Location ----
+
+    private boolean hasLocationPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+                || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestCurrentLocation() {
+        if (hasLocationPermission()) {
+            fetchLocation();
+        } else {
+            locationPermissionLauncher.launch(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION});
+        }
+    }
+
+    private void onLocationPermissionResult(Map<String, Boolean> result) {
+        if (hasLocationPermission()) {
+            fetchLocation();
+        } else {
+            Toast.makeText(this, R.string.toast_location_permission_denied,
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @SuppressLint("MissingPermission") // checked in requestCurrentLocation()
+    private void fetchLocation() {
+        setLocationLoading(true);
+        locationCancellation = new CancellationTokenSource();
+        locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY,
+                        locationCancellation.getToken())
+                .addOnSuccessListener(this, location -> {
+                    if (location != null) {
+                        onLocationReceived(location);
+                    } else {
+                        // No fresh fix (e.g. emulator without GPS) - try the last known one.
+                        locationClient.getLastLocation()
+                                .addOnSuccessListener(this, last -> {
+                                    if (last != null) {
+                                        onLocationReceived(last);
+                                    } else {
+                                        onLocationFailed();
+                                    }
+                                })
+                                .addOnFailureListener(this, e -> onLocationFailed());
+                    }
+                })
+                .addOnFailureListener(this, e -> onLocationFailed());
+    }
+
+    private void onLocationReceived(Location location) {
+        latitude = location.getLatitude();
+        longitude = location.getLongitude();
+        showCoordinates();
+        Toast.makeText(this, R.string.toast_location_found, Toast.LENGTH_SHORT).show();
+        lookUpAddress(location.getLatitude(), location.getLongitude());
+    }
+
+    private void onLocationFailed() {
+        setLocationLoading(false);
+        Toast.makeText(this, R.string.toast_location_unavailable, Toast.LENGTH_LONG).show();
+    }
+
+    /** Converts the coordinates to a readable address and puts it in the location field. */
+    @SuppressWarnings("deprecation")
+    private void lookUpAddress(double lat, double lng) {
+        if (!Geocoder.isPresent()) {
+            setLocationLoading(false);
+            return;
+        }
+        Geocoder geocoder = new Geocoder(this, Locale.getDefault());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            geocoder.getFromLocation(lat, lng, 1, new Geocoder.GeocodeListener() {
+                @Override
+                public void onGeocode(@NonNull List<Address> addresses) {
+                    runOnUiThread(() -> onAddressFound(addresses));
+                }
+
+                @Override
+                public void onError(@Nullable String errorMessage) {
+                    runOnUiThread(() -> setLocationLoading(false));
+                }
+            });
+        } else {
+            // The old Geocoder call blocks, so run it off the main thread.
+            new Thread(() -> {
+                List<Address> addresses = null;
+                try {
+                    addresses = geocoder.getFromLocation(lat, lng, 1);
+                } catch (IOException | IllegalArgumentException ignored) {
+                    // No network or invalid coordinates: keep the coordinates only.
+                }
+                List<Address> result = addresses;
+                runOnUiThread(() -> onAddressFound(result));
+            }).start();
+        }
+    }
+
+    private void onAddressFound(@Nullable List<Address> addresses) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        setLocationLoading(false);
+        if (addresses == null || addresses.isEmpty()) {
+            return;
+        }
+        String text = formatAddress(addresses.get(0));
+        if (!TextUtils.isEmpty(text)) {
+            locationInput.setText(text);
+            locationLayout.setError(null);
+        }
+    }
+
+    private static String formatAddress(Address address) {
+        // getAddressLine(0) is the full one-line address, e.g. "Bul. Partizanski Odredi 3, Skopje".
+        if (address.getMaxAddressLineIndex() >= 0 && address.getAddressLine(0) != null) {
+            return address.getAddressLine(0);
+        }
+        StringBuilder sb = new StringBuilder();
+        String[] parts = {address.getThoroughfare(), address.getSubThoroughfare(),
+                address.getLocality()};
+        for (String part : parts) {
+            if (!TextUtils.isEmpty(part)) {
+                if (sb.length() > 0) {
+                    sb.append(", ");
+                }
+                sb.append(part);
+            }
+        }
+        return sb.toString();
+    }
+
+    private void setLocationLoading(boolean loading) {
+        locationProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
+        locationButton.setEnabled(!loading);
+    }
+
+    private void showCoordinates() {
+        if (latitude != null && longitude != null) {
+            coordinatesView.setText(getString(R.string.label_coordinates, latitude, longitude));
+            coordinatesView.setVisibility(View.VISIBLE);
+        } else {
+            coordinatesView.setVisibility(View.GONE);
+        }
+    }
+
+    // ---- Photo ----
+
+    private void onPhotoPicked(@Nullable Uri uri) {
+        if (uri == null) {
+            return; // user cancelled
+        }
+        try {
+            // Keep read access after the app restarts, so the saved URI still works.
+            getContentResolver().takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) {
+            // Some providers don't offer persistable permissions; the photo still works for now.
+        }
+        photoUri = uri.toString();
+        showPhoto();
+    }
+
+    private void showPhoto() {
+        boolean hasPhoto = photoUri != null && loadPhoto(photoPreview, photoUri);
+        photoPreview.setVisibility(hasPhoto ? View.VISIBLE : View.GONE);
+        removePhotoButton.setVisibility(photoUri != null ? View.VISIBLE : View.GONE);
+        pickPhotoButton.setText(photoUri != null ? R.string.btn_change_photo : R.string.btn_pick_photo);
+    }
+
+    /** Shows the image at the URI in the ImageView. Returns false if it can't be read. */
+    public static boolean loadPhoto(ImageView view, String uri) {
+        try {
+            view.setImageURI(null);
+            view.setImageURI(Uri.parse(uri));
+            return view.getDrawable() != null;
+        } catch (SecurityException e) {
+            return false;
+        }
     }
 
     @Override

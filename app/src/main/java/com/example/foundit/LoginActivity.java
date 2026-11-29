@@ -9,30 +9,40 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.foundit.db.UserRepository;
 import com.example.foundit.utils.InsetsHelper;
+import com.example.foundit.utils.SessionManager;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 /**
- * Launcher screen. There is no real authentication yet: the username must be VALID_USERNAME
- * and any password with at least MIN_PASSWORD_LENGTH characters is accepted.
+ * Launcher screen. Checks the username/password against the "users" table. If a user is
+ * already remembered in SharedPreferences, it goes straight to the main screen.
  */
 public class LoginActivity extends AppCompatActivity {
 
-    public static final String VALID_USERNAME = "feit2172024";
     public static final int MIN_PASSWORD_LENGTH = 6;
 
     private TextInputLayout usernameLayout;
     private TextInputLayout passwordLayout;
     private TextInputEditText usernameInput;
     private TextInputEditText passwordInput;
+    private UserRepository userRepository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        if (SessionManager.isLoggedIn(this)) {
+            openMain();
+            return;
+        }
+
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_login);
         InsetsHelper.applySystemBarPadding(findViewById(R.id.login_root), true);
+
+        userRepository = new UserRepository(this);
 
         usernameLayout = findViewById(R.id.login_username_layout);
         passwordLayout = findViewById(R.id.login_password_layout);
@@ -52,21 +62,26 @@ public class LoginActivity extends AppCompatActivity {
         passwordLayout.setError(null);
 
         String username = textOf(usernameInput);
-        String password = textOf(passwordInput);
+        // Passwords are not trimmed: spaces are part of the password.
+        String password = passwordInput.getText() == null ? "" : passwordInput.getText().toString();
 
         if (TextUtils.isEmpty(username)) {
             showError(usernameLayout, R.string.error_username_required);
-        } else if (!VALID_USERNAME.equals(username)) {
-            showError(usernameLayout, R.string.error_username_wrong);
         } else if (TextUtils.isEmpty(password)) {
             showError(passwordLayout, R.string.error_password_required);
-        } else if (password.length() < MIN_PASSWORD_LENGTH) {
-            showError(passwordLayout, R.string.error_password_short);
+        } else if (!userRepository.checkLogin(username, password)) {
+            showError(passwordLayout, R.string.error_login_wrong);
         } else {
-            Toast.makeText(this, R.string.toast_login_success, Toast.LENGTH_SHORT).show();
-            startActivity(new Intent(this, MainActivity.class));
-            finish();
+            SessionManager.login(this, username);
+            Toast.makeText(this, getString(R.string.toast_login_success, username),
+                    Toast.LENGTH_SHORT).show();
+            openMain();
         }
+    }
+
+    private void openMain() {
+        startActivity(new Intent(this, MainActivity.class));
+        finish();
     }
 
     private void showError(TextInputLayout layout, int messageRes) {

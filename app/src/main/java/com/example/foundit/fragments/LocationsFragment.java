@@ -14,14 +14,15 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.foundit.R;
 import com.example.foundit.adapters.LocationAdapter;
-import com.example.foundit.models.FakeData;
+import com.example.foundit.db.ItemRepository;
 import com.example.foundit.models.Item;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * Locations tab: items grouped by location. Text only for now; a Google Map will replace it later.
+ * Locations tab: items from the database grouped by location, with coordinates when known.
+ * Text only for now; a Google Map will replace it later.
  */
 public class LocationsFragment extends Fragment {
 
@@ -49,7 +50,8 @@ public class LocationsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        Map<String, List<Item>> groups = FakeData.getItemsGroupedByLocation();
+        Map<String, List<Item>> groups =
+                new ItemRepository(requireContext()).getItemsGroupedByLocation();
         adapter.setGroups(groups);
         emptyView.setVisibility(groups.isEmpty() ? View.VISIBLE : View.GONE);
     }

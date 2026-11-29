@@ -25,6 +25,15 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <ImageView
+                android:id="@+id/details_photo"
+                android:layout_width="match_parent"
+                android:layout_height="220dp"
+                android:layout_marginBottom="16dp"
+                android:contentDescription="@string/content_desc_item_photo"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/details_name"
                 android:layout_width="match_parent"
@@ -45,6 +54,20 @@
                 android:textAppearance="?attr/textAppearanceLabelLarge" />
 
             <TextView
+                android:id="@+id/details_returned"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
+                android:text="@string/label_returned"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="@color/badge_found"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_check_circle"
+                app:drawableTint="@color/badge_found" />
+
+            <TextView
                 style="@style/DetailsLabel"
                 android:text="@string/label_category" />
 
@@ -59,6 +82,12 @@
             <TextView
                 android:id="@+id/details_location"
                 style="@style/DetailsValue" />
+
+            <TextView
+                android:id="@+id/details_coordinates"
+                style="@style/DetailsValue"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="gone" />
 
             <TextView
                 style="@style/DetailsLabel"
@@ -90,6 +119,33 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="@string/btn_mark_returned" />
+
+            <LinearLayout
+                android:id="@+id/details_owner_actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_edit"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:text="@string/btn_edit" />
+
+                <Button
+                    android:id="@+id/btn_delete"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:text="@string/btn_delete"
+                    android:textColor="@color/badge_lost" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

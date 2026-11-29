@@ -5,24 +5,25 @@
     <string name="login_title">Welcome to FoundIt</string>
     <string name="login_subtitle">Lost &amp; found in Skopje</string>
     <string name="register_title">Create an account</string>
-    <string name="hint_full_name">Full name</string>
     <string name="hint_username">Username</string>
-    <string name="hint_email">Email</string>
+    <string name="hint_contact">Phone or email</string>
     <string name="hint_password">Password</string>
     <string name="hint_confirm_password">Confirm password</string>
     <string name="btn_login">Log in</string>
     <string name="btn_register">Register</string>
     <string name="login_no_account">Don\'t have an account? Register</string>
     <string name="register_have_account">Already have an account? Log in</string>
-    <string name="error_name_required">Please enter your full name</string>
     <string name="error_username_required">Please enter your username</string>
-    <string name="error_username_wrong">Wrong username</string>
-    <string name="error_email_required">Please enter your email</string>
-    <string name="error_email_invalid">Please enter a valid email address</string>
+    <string name="error_login_wrong">Wrong username or password</string>
+    <string name="error_username_taken">This username is already taken</string>
+    <string name="error_username_invalid">Username must be 3–20 letters, digits or underscores</string>
+    <string name="error_contact_required">Please enter a phone number or email</string>
+    <string name="error_contact_invalid">Please enter a valid phone number or email</string>
     <string name="error_password_required">Please enter your password</string>
     <string name="error_password_short">Password must be at least 6 characters</string>
     <string name="error_passwords_mismatch">Passwords do not match</string>
-    <string name="toast_login_success">Welcome back!</string>
+    <string name="toast_login_success">Welcome back, %1$s!</string>
+    <string name="error_register_failed">Could not create the account</string>
     <string name="toast_register_success">Account created. You can now log in.</string>
     <string name="toast_logged_out">You have been logged out</string>
 
@@ -38,11 +39,17 @@
     <string name="title_found">Found items</string>
     <string name="title_locations">Items by location</string>
     <string name="empty_items">No items to show yet</string>
+    <string name="hint_search">Search by name</string>
+    <string name="filter_all_categories">All categories</string>
+    <string name="filter_any_date">Any date</string>
+    <string name="filter_clear_date">Clear date</string>
+    <string name="item_returned_suffix">%1$s · Returned</string>
 
     <!-- Item -->
     <string name="type_lost">Lost</string>
     <string name="type_found">Found</string>
     <string name="item_meta">%1$s · %2$s</string>
+    <string name="location_count_with_coordinates">%1$s · %2$.5f, %3$.5f</string>
     <string name="location_item_line">• %1$s (%2$s)</string>
     <plurals name="location_item_count">
         <item quantity="one">%d item</item>
@@ -60,6 +67,18 @@
     <string name="btn_mark_returned">Mark as returned</string>
     <string name="toast_contact">Contacting the person who reported \"%1$s\"…</string>
     <string name="toast_marked_returned">\"%1$s\" marked as returned</string>
+    <string name="label_returned">Returned to owner</string>
+    <string name="label_coordinates">%1$.5f, %2$.5f</string>
+    <string name="btn_edit">Edit</string>
+    <string name="btn_delete">Delete</string>
+    <string name="dialog_delete_title">Delete item?</string>
+    <string name="dialog_delete_message">\"%1$s\" will be permanently deleted.</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="toast_item_deleted">Item deleted</string>
+    <string name="toast_item_not_found">This item no longer exists</string>
+    <string name="toast_contact_details">Contact %1$s: %2$s</string>
+    <string name="toast_no_contact">No contact details for this item</string>
+    <string name="content_desc_item_photo">Photo of the item</string>
 
     <!-- Add item -->
     <string name="title_add_item">Report an item</string>
@@ -72,6 +91,19 @@
     <string name="error_location_required">Please enter the location</string>
     <string name="error_type_required">Please choose Lost or Found</string>
     <string name="toast_item_added">Item added</string>
+    <string name="toast_item_updated">Item updated</string>
+    <string name="toast_save_failed">Could not save the item</string>
+    <string name="title_edit_item">Edit item</string>
+    <string name="btn_update_item">Save changes</string>
+    <string name="btn_use_location">Use my current location</string>
+    <string name="toast_location_permission_denied">Location permission is needed to use your current location</string>
+    <string name="toast_location_unavailable">Could not get your location. Is location turned on?</string>
+    <string name="toast_location_found">Location found</string>
+    <string name="label_photo">Photo</string>
+    <string name="btn_pick_photo">Choose from gallery</string>
+    <string name="btn_change_photo">Change photo</string>
+    <string name="btn_remove_photo">Remove</string>
+    <string name="toast_photo_failed">Could not load the photo</string>
 
     <string-array name="categories">
         <item>Documents</item>

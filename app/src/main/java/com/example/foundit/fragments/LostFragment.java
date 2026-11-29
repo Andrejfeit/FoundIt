@@ -1,7 +1,6 @@
 package com.example.foundit.fragments;
 
 import com.example.foundit.R;
-import com.example.foundit.models.FakeData;
 import com.example.foundit.models.Item;
 
 import java.util.List;
@@ -16,6 +15,6 @@ public class LostFragment extends BaseItemListFragment {
 
     @Override
     protected List<Item> loadItems() {
-        return FakeData.getItemsByType(Item.Type.LOST);
+        return getRepository().getByType(Item.Type.LOST);
     }
 }

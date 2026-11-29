@@ -22,30 +22,30 @@
             android:textAppearance="?attr/textAppearanceHeadlineMedium" />
 
         <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/register_name_layout"
+            android:id="@+id/register_username_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/hint_full_name">
+            android:hint="@string/hint_username">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/register_name"
+                android:id="@+id/register_username"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textPersonName|textCapWords" />
+                android:inputType="text" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/register_email_layout"
+            android:id="@+id/register_contact_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="@string/hint_email">
+            android:hint="@string/hint_contact">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/register_email"
+                android:id="@+id/register_contact"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textEmailAddress" />
+                android:inputType="text" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout

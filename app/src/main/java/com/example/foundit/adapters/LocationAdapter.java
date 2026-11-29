@@ -17,7 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One card per location, listing the items reported there (text only, the map comes later).
+ * One card per location, listing the items reported there and its coordinates
+ * (text only, the map comes later).
  */
 public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.LocationViewHolder> {
 
@@ -48,8 +49,20 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.Locati
         List<Item> items = itemsPerLocation.get(position);
 
         holder.name.setText(locations.get(position));
-        holder.count.setText(context.getResources().getQuantityString(
-                R.plurals.location_item_count, items.size(), items.size()));
+        String count = context.getResources().getQuantityString(
+                R.plurals.location_item_count, items.size(), items.size());
+        Item withCoordinates = null;
+        for (Item item : items) {
+            if (item.hasCoordinates()) {
+                withCoordinates = item;
+                break;
+            }
+        }
+        if (withCoordinates != null) {
+            count = context.getString(R.string.location_count_with_coordinates, count,
+                    withCoordinates.getLatitude(), withCoordinates.getLongitude());
+        }
+        holder.count.setText(count);
 
         StringBuilder lines = new StringBuilder();
         for (Item item : items) {

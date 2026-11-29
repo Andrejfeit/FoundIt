@@ -55,7 +55,11 @@ public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.ItemViewHolder
         holder.name.setText(item.getName());
         holder.meta.setText(context.getString(R.string.item_meta,
                 item.getCategory(), item.getLocation()));
-        holder.date.setText(item.getDate());
+        if (item.isReturned()) {
+            holder.date.setText(context.getString(R.string.item_returned_suffix, item.getDate()));
+        } else {
+            holder.date.setText(item.getDate());
+        }
         bindTypeBadge(holder.type, item.getType());
 
         holder.itemView.setOnClickListener(v -> listener.onItemClick(item));
