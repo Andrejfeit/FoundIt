@@ -22,7 +22,7 @@ import java.util.Map;
 
 /**
  * Locations tab: items from the database grouped by location, with coordinates when known.
- * Text only for now; a Google Map will replace it later.
+ * Text only for now; a Google Maps ke go zameni.
  */
 public class LocationsFragment extends Fragment {
 
