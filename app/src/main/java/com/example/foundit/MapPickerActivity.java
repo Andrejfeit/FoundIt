@@ -17,7 +17,8 @@ import com.google.android.material.appbar.MaterialToolbar;
 
 import org.osmdroid.config.Configuration;
 import org.osmdroid.events.MapEventsReceiver;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase;
+import org.osmdroid.tileprovider.tilesource.XYTileSource;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
@@ -63,6 +64,18 @@ public class MapPickerActivity extends AppCompatActivity {
                 "FoundIt/" + BuildConfig.VERSION_NAME + " (" + BuildConfig.APPLICATION_ID + ")");
     }
 
+    /**
+     * Carto Voyager raster tiles (OpenStreetMap data). Used instead of the OSM tile servers,
+     * which answer 403 to the app. Use this for every map screen; don't use MAPNIK.
+     */
+    public static OnlineTileSourceBase createTileSource() {
+        return new XYTileSource("CartoVoyager", 0, 19, 256, ".png", new String[]{
+                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"},
+                "© OpenStreetMap contributors © CARTO");
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -81,7 +94,7 @@ public class MapPickerActivity extends AppCompatActivity {
         infoView = findViewById(R.id.map_picker_info);
         confirmButton = findViewById(R.id.btn_confirm_location);
 
-        mapView.setTileSource(TileSourceFactory.MAPNIK);
+        mapView.setTileSource(createTileSource());
         mapView.setMultiTouchControls(true);
         mapView.setTilesScaledToDpi(true);
 
