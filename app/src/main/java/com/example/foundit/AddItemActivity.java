@@ -2,8 +2,12 @@ package com.example.foundit;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.Location;
@@ -33,6 +37,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import com.example.foundit.db.ItemRepository;
 import com.example.foundit.models.Item;
@@ -46,7 +51,9 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -65,6 +72,7 @@ public class AddItemActivity extends AppCompatActivity {
     public static final String DATE_FORMAT = "dd.MM.yyyy";
 
     private static final String STATE_PHOTO = "photo";
+    private static final String STATE_PENDING_CAMERA_PHOTO = "pending_camera_photo";
     private static final String STATE_LAT = "lat";
     private static final String STATE_LNG = "lng";
 
@@ -85,6 +93,7 @@ public class AddItemActivity extends AppCompatActivity {
     private Button pickOnMapButton;
     private ImageView photoPreview;
     private Button pickPhotoButton;
+    private Button takePhotoButton;
     private Button removePhotoButton;
 
     private ItemRepository repository;
@@ -96,6 +105,9 @@ public class AddItemActivity extends AppCompatActivity {
     private Item editingItem;
     @Nullable
     private String photoUri;
+    /** File the camera app is writing into right now ("Take photo"), until it returns. */
+    @Nullable
+    private File pendingCameraFile;
     @Nullable
     private Double latitude;
     @Nullable
@@ -110,6 +122,21 @@ public class AddItemActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> mapPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                     this::onMapPicked);
+
+    private final ActivityResultLauncher<String> cameraPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(),
+                    granted -> {
+                        if (granted) {
+                            launchCamera();
+                        } else {
+                            Toast.makeText(this, R.string.toast_camera_permission_denied,
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+
+    private final ActivityResultLauncher<Uri> takePictureLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(),
+                    this::onPictureTaken);
 
     private final ActivityResultLauncher<String[]> pickPhotoLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(),
@@ -146,6 +173,7 @@ public class AddItemActivity extends AppCompatActivity {
         photoPreview = findViewById(R.id.add_photo_preview);
         pickPhotoButton = findViewById(R.id.btn_pick_photo);
         removePhotoButton = findViewById(R.id.btn_remove_photo);
+        takePhotoButton = findViewById(R.id.btn_take_photo);
 
         ArrayAdapter<CharSequence> categoryAdapter = ArrayAdapter.createFromResource(
                 this, R.array.categories, android.R.layout.simple_spinner_item);
@@ -165,6 +193,7 @@ public class AddItemActivity extends AppCompatActivity {
             return false;
         });
         pickPhotoButton.setOnClickListener(v -> pickPhotoLauncher.launch(new String[]{"image/*"}));
+        takePhotoButton.setOnClickListener(v -> takePhoto());
         removePhotoButton.setOnClickListener(v -> {
             photoUri = null;
             showPhoto();
@@ -187,6 +216,10 @@ public class AddItemActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) {
             photoUri = savedInstanceState.getString(STATE_PHOTO);
+            String pending = savedInstanceState.getString(STATE_PENDING_CAMERA_PHOTO);
+            if (pending != null) {
+                pendingCameraFile = new File(pending);
+            }
             if (savedInstanceState.containsKey(STATE_LAT)) {
                 latitude = savedInstanceState.getDouble(STATE_LAT);
                 longitude = savedInstanceState.getDouble(STATE_LNG);
@@ -247,6 +280,10 @@ public class AddItemActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(STATE_PHOTO, photoUri);
+        if (pendingCameraFile != null) {
+            // The activity can be recreated while the camera app is open.
+            outState.putString(STATE_PENDING_CAMERA_PHOTO, pendingCameraFile.getAbsolutePath());
+        }
         if (latitude != null && longitude != null) {
             outState.putDouble(STATE_LAT, latitude);
             outState.putDouble(STATE_LNG, longitude);
@@ -602,20 +639,95 @@ public class AddItemActivity extends AppCompatActivity {
         showPhoto();
     }
 
+    private void takePhoto() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            launchCamera();
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+        }
+    }
+
+    /** Creates an empty file in filesDir/photos and lets the camera app write the photo there. */
+    private void launchCamera() {
+        File dir = new File(getFilesDir(), "photos");
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            Toast.makeText(this, R.string.toast_photo_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String name = "IMG_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+                .format(new Date()) + ".jpg";
+        pendingCameraFile = new File(dir, name);
+        Uri uri = FileProvider.getUriForFile(this,
+                getPackageName() + ".fileprovider", pendingCameraFile);
+        try {
+            takePictureLauncher.launch(uri);
+        } catch (ActivityNotFoundException e) {
+            pendingCameraFile = null;
+            Toast.makeText(this, R.string.toast_no_camera_app, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void onPictureTaken(Boolean success) {
+        File file = pendingCameraFile;
+        pendingCameraFile = null;
+        if (file == null) {
+            return;
+        }
+        if (Boolean.TRUE.equals(success) && file.length() > 0) {
+            // Stored like a gallery photo: the URI string goes into the DB.
+            photoUri = FileProvider.getUriForFile(this,
+                    getPackageName() + ".fileprovider", file).toString();
+            showPhoto();
+        } else {
+            // Cancelled: don't leave an empty file behind.
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+    }
+
     private void showPhoto() {
         boolean hasPhoto = photoUri != null && loadPhoto(photoPreview, photoUri);
         photoPreview.setVisibility(hasPhoto ? View.VISIBLE : View.GONE);
         removePhotoButton.setVisibility(photoUri != null ? View.VISIBLE : View.GONE);
-        pickPhotoButton.setText(photoUri != null ? R.string.btn_change_photo : R.string.btn_pick_photo);
     }
 
-    /** Shows the image at the URI in the ImageView. Returns false if it can't be read. */
+    /** Largest width/height a photo is decoded at; camera photos are much bigger than needed. */
+    private static final int MAX_PHOTO_SIZE_PX = 1600;
+
+    /**
+     * Shows the image at the URI in the ImageView, scaled down so big camera photos don't
+     * run out of memory. Returns false if it can't be read.
+     */
     public static boolean loadPhoto(ImageView view, String uri) {
+        view.setImageDrawable(null);
+        ContentResolver resolver = view.getContext().getContentResolver();
+        Uri parsed = Uri.parse(uri);
         try {
-            view.setImageURI(null);
-            view.setImageURI(Uri.parse(uri));
-            return view.getDrawable() != null;
-        } catch (SecurityException e) {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream in = resolver.openInputStream(parsed)) {
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                return false;
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = 1;
+            while (Math.max(bounds.outWidth, bounds.outHeight) / (options.inSampleSize * 2)
+                    >= MAX_PHOTO_SIZE_PX) {
+                options.inSampleSize *= 2;
+            }
+            Bitmap bitmap;
+            try (InputStream in = resolver.openInputStream(parsed)) {
+                bitmap = BitmapFactory.decodeStream(in, null, options);
+            }
+            if (bitmap == null) {
+                return false;
+            }
+            view.setImageBitmap(bitmap);
+            return true;
+        } catch (IOException | SecurityException | OutOfMemoryError e) {
             return false;
         }
     }

@@ -6,6 +6,11 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- osmdroid downloads OpenStreetMap tiles -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Take photo" in the add/edit item form -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
@@ -54,6 +59,17 @@
             android:name=".MapPickerActivity"
             android:exported="false"
             android:parentActivityName=".AddItemActivity" />
+
+        <!-- Gives the camera app a content:// URI to write "Take photo" pictures into. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

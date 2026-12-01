@@ -110,7 +110,9 @@
     <string name="toast_geocoder_unavailable">Address search is not available on this device</string>
     <string name="label_photo">Photo</string>
     <string name="btn_pick_photo">Choose from gallery</string>
-    <string name="btn_change_photo">Change photo</string>
+    <string name="btn_take_photo">Take photo</string>
+    <string name="toast_camera_permission_denied">Camera permission is needed to take a photo</string>
+    <string name="toast_no_camera_app">No camera app found</string>
     <string name="btn_remove_photo">Remove</string>
     <string name="toast_photo_failed">Could not load the photo</string>
 

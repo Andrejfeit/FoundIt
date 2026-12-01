@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Folders the FileProvider may share. Camera photos go to filesDir/photos. -->
+<paths>
+    <files-path
+        name="photos"
+        path="photos/" />
+</paths>
