@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 
 import com.example.foundit.AddItemActivity;
 import com.example.foundit.R;
+import com.example.foundit.db.ItemRepository;
 import com.example.foundit.models.Item;
 
 import java.text.SimpleDateFormat;
@@ -25,7 +26,10 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
-/** Home tab: all reported items, newest first, with search by name and category/date filters. */
+/**
+ * Home tab: all reported items, newest first, with search by name and
+ * category / status (open or resolved) / date filters.
+ */
 public class HomeFragment extends BaseItemListFragment {
 
     private static final String STATE_DATE = "filter_date";
@@ -34,6 +38,7 @@ public class HomeFragment extends BaseItemListFragment {
     /** Null means "All categories". */
     @Nullable
     private String category;
+    private ItemRepository.StatusFilter statusFilter = ItemRepository.StatusFilter.ALL;
     /** Null means "Any date"; otherwise "dd.MM.yyyy". */
     @Nullable
     private String date;
@@ -48,7 +53,7 @@ public class HomeFragment extends BaseItemListFragment {
 
     @Override
     protected List<Item> loadItems() {
-        return getRepository().search(searchText, category, date);
+        return getRepository().search(searchText, category, date, statusFilter);
     }
 
     @Override
@@ -91,6 +96,28 @@ public class HomeFragment extends BaseItemListFragment {
             @Override
             public void onNothingSelected(AdapterView<?> parent) {
                 category = null;
+                refresh();
+            }
+        });
+
+        // Same order as ItemRepository.StatusFilter: ALL, OPEN, RESOLVED.
+        String[] statuses = {getString(R.string.filter_any_status),
+                getString(R.string.filter_open), getString(R.string.filter_resolved)};
+        ArrayAdapter<String> statusAdapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_spinner_item, statuses);
+        statusAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        Spinner statusSpinner = view.findViewById(R.id.filter_status);
+        statusSpinner.setAdapter(statusAdapter);
+        statusSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
+                statusFilter = ItemRepository.StatusFilter.values()[position];
+                refresh();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                statusFilter = ItemRepository.StatusFilter.ALL;
                 refresh();
             }
         });

@@ -4,4 +4,7 @@
     <color name="white">#FFFFFFFF</color>
     <color name="badge_lost">#FFC62828</color>
     <color name="badge_found">#FF2E7D32</color>
+    <color name="status_open">#FF1565C0</color>
+    <color name="status_resolved">#FFEF6C00</color>
+    <color name="status_returned">#FF757575</color>
 </resources>

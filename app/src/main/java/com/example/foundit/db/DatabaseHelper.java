@@ -12,7 +12,8 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "foundit.db";
-    private static final int DATABASE_VERSION = 1;
+    /** 2: added status, matched_item_id and resolved_date. */
+    private static final int DATABASE_VERSION = 2;
 
     public static final String TABLE_ITEMS = "items";
     public static final String COL_ID = "id";
@@ -25,7 +26,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_LONGITUDE = "longitude";
     public static final String COL_TYPE = "type";
     public static final String COL_PHOTO = "photo";
+    /** Old (v1) flag, kept in sync with status = RETURNED. New code reads COL_STATUS. */
     public static final String COL_RETURNED = "returned";
+    public static final String COL_STATUS = "status";
+    public static final String COL_MATCHED_ITEM_ID = "matched_item_id";
+    public static final String COL_RESOLVED_DATE = "resolved_date";
     public static final String COL_OWNER = "owner_username";
 
     public static final String TABLE_USERS = "users";
@@ -61,7 +66,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COL_TYPE + " TEXT NOT NULL CHECK (" + COL_TYPE + " IN ('LOST', 'FOUND')), "
                 + COL_PHOTO + " TEXT, "
                 + COL_RETURNED + " INTEGER NOT NULL DEFAULT 0, "
-                + COL_OWNER + " TEXT)");
+                + COL_OWNER + " TEXT, "
+                + STATUS_COLUMN_DEF + ", "
+                + COL_MATCHED_ITEM_ID + " INTEGER, "
+                + COL_RESOLVED_DATE + " TEXT)");
 
         db.execSQL("CREATE TABLE " + TABLE_USERS + " ("
                 + COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -72,11 +80,25 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         insertSeedData(db);
     }
 
+    private static final String STATUS_COLUMN_DEF = COL_STATUS
+            + " TEXT NOT NULL DEFAULT 'OPEN' CHECK (" + COL_STATUS
+            + " IN ('OPEN', 'RESOLVED', 'RETURNED'))";
+
+    /**
+     * Upgrades step by step, keeping all users and items. SQLiteOpenHelper already runs this
+     * inside a transaction, so a failed step leaves the old database untouched.
+     */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_ITEMS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + TABLE_ITEMS + " ADD COLUMN " + STATUS_COLUMN_DEF);
+            db.execSQL("ALTER TABLE " + TABLE_ITEMS + " ADD COLUMN "
+                    + COL_MATCHED_ITEM_ID + " INTEGER");
+            db.execSQL("ALTER TABLE " + TABLE_ITEMS + " ADD COLUMN " + COL_RESOLVED_DATE + " TEXT");
+            // Items already marked returned in v1 keep that state.
+            db.execSQL("UPDATE " + TABLE_ITEMS + " SET " + COL_STATUS + " = 'RETURNED'"
+                    + " WHERE " + COL_RETURNED + " = 1");
+        }
     }
 
     /** The items that used to live in FakeData. Oldest first, so the newest gets the highest id. */

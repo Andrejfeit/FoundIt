@@ -75,7 +75,9 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.Locati
             } else {
                 typeLabel = context.getString(R.string.type_found);
             }
-            lines.append(context.getString(R.string.location_item_line, item.getName(), typeLabel));
+            String label = context.getString(R.string.location_item_type_status, typeLabel,
+                    context.getString(ItemAdapter.statusLabel(item.getStatus())));
+            lines.append(context.getString(R.string.location_item_line, item.getName(), label));
         }
         holder.items.setText(lines.toString());
     }

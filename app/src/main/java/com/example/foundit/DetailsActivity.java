@@ -1,6 +1,8 @@
 package com.example.foundit;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Paint;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -10,8 +12,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.TextViewCompat;
 
 import com.example.foundit.adapters.ItemAdapter;
 import com.example.foundit.db.ItemRepository;
@@ -21,9 +26,18 @@ import com.example.foundit.utils.InsetsHelper;
 import com.example.foundit.utils.SessionManager;
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
 /**
  * Shows one item, loaded from the database by the id in EXTRA_ITEM_ID.
  * The item is reloaded in onResume so changes made in the edit screen show up.
+ * An OPEN item can be resolved here ("Found it!" for LOST, "This belongs to a lost item" for
+ * FOUND), optionally linking it to a matching item of the other type; a RESOLVED item can
+ * then be marked as returned.
  */
 public class DetailsActivity extends AppCompatActivity {
 
@@ -36,12 +50,15 @@ public class DetailsActivity extends AppCompatActivity {
     private ImageView photoView;
     private TextView nameView;
     private TextView typeView;
-    private TextView returnedView;
+    private TextView statusView;
+    private TextView statusLineView;
+    private TextView matchedView;
     private TextView categoryView;
     private TextView locationView;
     private TextView coordinatesView;
     private TextView dateView;
     private TextView descriptionView;
+    private Button resolveButton;
     private Button returnedButton;
     private View ownerActions;
 
@@ -69,12 +86,16 @@ public class DetailsActivity extends AppCompatActivity {
         photoView = findViewById(R.id.details_photo);
         nameView = findViewById(R.id.details_name);
         typeView = findViewById(R.id.details_type);
-        returnedView = findViewById(R.id.details_returned);
+        statusView = findViewById(R.id.details_status);
+        statusLineView = findViewById(R.id.details_status_line);
+        matchedView = findViewById(R.id.details_matched);
+        matchedView.setPaintFlags(matchedView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
         categoryView = findViewById(R.id.details_category);
         locationView = findViewById(R.id.details_location);
         coordinatesView = findViewById(R.id.details_coordinates);
         dateView = findViewById(R.id.details_date);
         descriptionView = findViewById(R.id.details_description);
+        resolveButton = findViewById(R.id.btn_resolve);
         returnedButton = findViewById(R.id.btn_mark_returned);
         ownerActions = findViewById(R.id.details_owner_actions);
 
@@ -83,6 +104,7 @@ public class DetailsActivity extends AppCompatActivity {
         Button deleteButton = findViewById(R.id.btn_delete);
 
         contactButton.setOnClickListener(v -> showContact());
+        resolveButton.setOnClickListener(v -> showResolveDialog());
         returnedButton.setOnClickListener(v -> markReturned());
         editButton.setOnClickListener(v -> {
             Intent intent = new Intent(this, AddItemActivity.class);
@@ -124,13 +146,113 @@ public class DetailsActivity extends AppCompatActivity {
                 && AddItemActivity.loadPhoto(photoView, item.getPhoto());
         photoView.setVisibility(hasPhoto ? View.VISIBLE : View.GONE);
 
-        returnedView.setVisibility(item.isReturned() ? View.VISIBLE : View.GONE);
-        returnedButton.setVisibility(item.isReturned() ? View.GONE : View.VISIBLE);
+        bindStatus();
 
-        // Sample items have no owner, so anyone may edit them; otherwise only the reporter can.
-        String owner = item.getOwnerUsername();
-        boolean canEdit = owner == null || owner.equals(SessionManager.getUsername(this));
+        boolean canEdit = canEdit(item);
         ownerActions.setVisibility(canEdit ? View.VISIBLE : View.GONE);
+    }
+
+    private void bindStatus() {
+        ItemAdapter.bindStatusBadge(statusView, item.getStatus());
+
+        Item.Status status = item.getStatus();
+        if (status == Item.Status.OPEN) {
+            statusLineView.setVisibility(View.GONE);
+        } else {
+            String date = item.getResolvedDate() == null ? "" : item.getResolvedDate();
+            int colorRes = status == Item.Status.RETURNED
+                    ? R.color.status_returned : R.color.status_resolved;
+            int color = ContextCompat.getColor(this, colorRes);
+            statusLineView.setText(getString(status == Item.Status.RETURNED
+                    ? R.string.label_returned_on : R.string.label_resolved_on, date));
+            statusLineView.setTextColor(color);
+            TextViewCompat.setCompoundDrawableTintList(statusLineView,
+                    ColorStateList.valueOf(color));
+            statusLineView.setVisibility(View.VISIBLE);
+        }
+
+        // Link to the item this one was matched with (it may have been deleted since).
+        Item matched = item.getMatchedItemId() == null
+                ? null : repository.getById(item.getMatchedItemId());
+        if (matched != null) {
+            matchedView.setText(getString(R.string.label_matched_with, matched.getName()));
+            matchedView.setOnClickListener(v -> {
+                Intent intent = new Intent(this, DetailsActivity.class);
+                intent.putExtra(EXTRA_ITEM_ID, matched.getId());
+                startActivity(intent);
+            });
+            matchedView.setVisibility(View.VISIBLE);
+        } else {
+            matchedView.setOnClickListener(null);
+            matchedView.setVisibility(View.GONE);
+        }
+
+        // Open items can be resolved by whoever may edit them.
+        resolveButton.setText(item.getType() == Item.Type.LOST
+                ? R.string.btn_found_it : R.string.btn_belongs_to_lost);
+        resolveButton.setVisibility(status == Item.Status.OPEN && canEdit(item)
+                ? View.VISIBLE : View.GONE);
+
+        // Resolved items can be marked returned by the reporter of either linked item.
+        boolean canReturn = canEdit(item) || (matched != null && canEdit(matched));
+        returnedButton.setVisibility(status == Item.Status.RESOLVED && canReturn
+                ? View.VISIBLE : View.GONE);
+    }
+
+    /** Sample items have no owner, so anyone may edit them; otherwise only the reporter can. */
+    private boolean canEdit(Item someItem) {
+        String owner = someItem.getOwnerUsername();
+        return owner == null || owner.equals(SessionManager.getUsername(this));
+    }
+
+    // ---- Resolve ----
+
+    /**
+     * Lists the OPEN items of the other type (same category first). The first option resolves
+     * the item without a match ("Found it myself" / "The owner didn't report it here").
+     */
+    private void showResolveDialog() {
+        boolean lost = item.getType() == Item.Type.LOST;
+        List<Item> candidates = repository.getMatchCandidates(item);
+        List<CharSequence> options = new ArrayList<>();
+        options.add(getString(lost ? R.string.option_found_it_myself
+                : R.string.option_owner_not_listed));
+        for (Item candidate : candidates) {
+            options.add(getString(R.string.match_option, candidate.getName(),
+                    candidate.getCategory(), candidate.getLocation(), candidate.getDate()));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(lost ? R.string.dialog_found_it_title : R.string.dialog_belongs_title)
+                .setItems(options.toArray(new CharSequence[0]), (dialog, which) ->
+                        resolve(which == 0 ? null : candidates.get(which - 1)))
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .show();
+    }
+
+    private void resolve(@Nullable Item match) {
+        String today = new SimpleDateFormat(AddItemActivity.DATE_FORMAT, Locale.getDefault())
+                .format(new Date());
+        Long matchId = match == null ? null : match.getId();
+        if (!repository.resolve(item.getId(), matchId, today)) {
+            Toast.makeText(this, R.string.toast_resolve_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        reload();
+        if (match == null) {
+            Toast.makeText(this, getString(R.string.toast_item_resolved, item.getName()),
+                    Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, getString(R.string.toast_items_matched,
+                    item.getName(), match.getName()), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void reload() {
+        Item fresh = repository.getById(itemId);
+        if (fresh != null) {
+            item = fresh;
+            bindItem();
+        }
     }
 
     private void showContact() {
@@ -145,9 +267,8 @@ public class DetailsActivity extends AppCompatActivity {
     }
 
     private void markReturned() {
-        if (repository.markReturned(item.getId())) {
-            item.setReturned(true);
-            bindItem();
+        if (repository.markReturned(item)) {
+            reload();
             Toast.makeText(this, getString(R.string.toast_marked_returned, item.getName()),
                     Toast.LENGTH_SHORT).show();
         }

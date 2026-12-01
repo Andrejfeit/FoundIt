@@ -8,6 +8,12 @@ public class Item {
 
     public enum Type { LOST, FOUND }
 
+    /**
+     * OPEN: still lost / not yet claimed. RESOLVED: matched with the other side (or the owner
+     * found it themselves). RETURNED: handed back to the owner.
+     */
+    public enum Status { OPEN, RESOLVED, RETURNED }
+
     private long id;
     private String name;
     private String description;
@@ -20,7 +26,11 @@ public class Item {
     private Type type;
     /** Content URI of the photo as a string, or null. */
     private String photo;
-    private boolean returned;
+    private Status status = Status.OPEN;
+    /** Id of the linked item of the other type (LOST <-> FOUND), or null. */
+    private Long matchedItemId;
+    /** "dd.MM.yyyy" when the item was resolved, or null while it is open. */
+    private String resolvedDate;
     private String ownerUsername;
 
     public Item() {
@@ -117,12 +127,32 @@ public class Item {
         this.photo = photo;
     }
 
-    public boolean isReturned() {
-        return returned;
+    public Status getStatus() {
+        return status;
     }
 
-    public void setReturned(boolean returned) {
-        this.returned = returned;
+    public void setStatus(Status status) {
+        this.status = status;
+    }
+
+    public boolean isOpen() {
+        return status == Status.OPEN;
+    }
+
+    public Long getMatchedItemId() {
+        return matchedItemId;
+    }
+
+    public void setMatchedItemId(Long matchedItemId) {
+        this.matchedItemId = matchedItemId;
+    }
+
+    public String getResolvedDate() {
+        return resolvedDate;
+    }
+
+    public void setResolvedDate(String resolvedDate) {
+        this.resolvedDate = resolvedDate;
     }
 
     public String getOwnerUsername() {

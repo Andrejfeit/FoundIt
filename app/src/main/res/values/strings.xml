@@ -43,7 +43,9 @@
     <string name="filter_all_categories">All categories</string>
     <string name="filter_any_date">Any date</string>
     <string name="filter_clear_date">Clear date</string>
-    <string name="item_returned_suffix">%1$s · Returned</string>
+    <string name="filter_any_status">Any status</string>
+    <string name="filter_open">Open</string>
+    <string name="filter_resolved">Resolved</string>
 
     <!-- Item -->
     <string name="type_lost">Lost</string>
@@ -51,6 +53,10 @@
     <string name="item_meta">%1$s · %2$s</string>
     <string name="location_count_with_coordinates">%1$s · %2$.5f, %3$.5f</string>
     <string name="location_item_line">• %1$s (%2$s)</string>
+    <string name="location_item_type_status">%1$s · %2$s</string>
+    <string name="status_open">Open</string>
+    <string name="status_resolved">Resolved</string>
+    <string name="status_returned">Returned</string>
     <plurals name="location_item_count">
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>
@@ -67,7 +73,19 @@
     <string name="btn_mark_returned">Mark as returned</string>
     <string name="toast_contact">Contacting the person who reported \"%1$s\"…</string>
     <string name="toast_marked_returned">\"%1$s\" marked as returned</string>
-    <string name="label_returned">Returned to owner</string>
+    <string name="label_resolved_on">Resolved on %1$s</string>
+    <string name="label_returned_on">Returned to owner · resolved on %1$s</string>
+    <string name="label_matched_with">Matched with: %1$s</string>
+    <string name="btn_found_it">Found it!</string>
+    <string name="btn_belongs_to_lost">This belongs to a lost item</string>
+    <string name="dialog_found_it_title">Which found item is yours?</string>
+    <string name="dialog_belongs_title">Which lost item is it?</string>
+    <string name="option_found_it_myself">Found it myself</string>
+    <string name="option_owner_not_listed">The owner didn\'t report it here</string>
+    <string name="match_option">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="toast_item_resolved">\"%1$s\" marked as resolved</string>
+    <string name="toast_items_matched">\"%1$s\" matched with \"%2$s\"</string>
+    <string name="toast_resolve_failed">Could not resolve: the item may have changed. Try again.</string>
     <string name="label_coordinates">%1$.5f, %2$.5f</string>
     <string name="btn_edit">Edit</string>
     <string name="btn_delete">Delete</string>

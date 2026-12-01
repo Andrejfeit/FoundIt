@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import com.example.foundit.models.Item;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,9 @@ import static com.example.foundit.db.DatabaseHelper.*;
 public class ItemRepository {
 
     private static final String ORDER_NEWEST_FIRST = COL_ID + " DESC";
+
+    /** Status filter for lists: everything, only open, or only resolved/returned items. */
+    public enum StatusFilter { ALL, OPEN, RESOLVED }
 
     private final DatabaseHelper dbHelper;
 
@@ -70,9 +74,14 @@ public class ItemRepository {
         return search(null, null, date);
     }
 
-    /** Combined search; any argument that is null or empty is ignored. */
     public List<Item> search(@Nullable String nameText, @Nullable String category,
                              @Nullable String date) {
+        return search(nameText, category, date, StatusFilter.ALL);
+    }
+
+    /** Combined search; any argument that is null or empty (or ALL) is ignored. */
+    public List<Item> search(@Nullable String nameText, @Nullable String category,
+                             @Nullable String date, StatusFilter statusFilter) {
         List<String> conditions = new ArrayList<>();
         List<String> args = new ArrayList<>();
         if (!TextUtils.isEmpty(nameText)) {
@@ -87,10 +96,40 @@ public class ItemRepository {
             conditions.add(COL_DATE + " = ?");
             args.add(date);
         }
+        if (statusFilter == StatusFilter.OPEN) {
+            conditions.add(COL_STATUS + " = ?");
+            args.add(Item.Status.OPEN.name());
+        } else if (statusFilter == StatusFilter.RESOLVED) {
+            // Returned items are resolved too.
+            conditions.add(COL_STATUS + " != ?");
+            args.add(Item.Status.OPEN.name());
+        }
         if (conditions.isEmpty()) {
             return getAll();
         }
         return query(TextUtils.join(" AND ", conditions), args.toArray(new String[0]));
+    }
+
+    /**
+     * OPEN items of the other type that could match the given item (FOUND items for a LOST
+     * one and the other way round). Items of the same category come first, then newest first.
+     */
+    public List<Item> getMatchCandidates(Item item) {
+        Item.Type otherType = item.getType() == Item.Type.LOST ? Item.Type.FOUND : Item.Type.LOST;
+        List<Item> candidates = query(COL_TYPE + " = ? AND " + COL_STATUS + " = ?",
+                new String[]{otherType.name(), Item.Status.OPEN.name()});
+        String category = item.getCategory();
+        List<Item> sameCategory = new ArrayList<>();
+        List<Item> others = new ArrayList<>();
+        for (Item candidate : candidates) {
+            if (category != null && category.equals(candidate.getCategory())) {
+                sameCategory.add(candidate);
+            } else {
+                others.add(candidate);
+            }
+        }
+        sameCategory.addAll(others);
+        return Collections.unmodifiableList(sameCategory);
     }
 
     /** Groups all items by their location text, keeping the newest-first order. */
@@ -115,18 +154,80 @@ public class ItemRepository {
                 COL_ID + " = ?", new String[]{String.valueOf(item.getId())}) > 0;
     }
 
-    public boolean markReturned(long id) {
+    /**
+     * Marks the item RESOLVED on the given date. With a matchedId, the two items are linked to
+     * each other and the matched item is set to RESOLVED too. Returns false (and changes
+     * nothing) if either item is missing or no longer OPEN.
+     */
+    public boolean resolve(long itemId, @Nullable Long matchedId, String date) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (!setResolved(db, itemId, matchedId, date)) {
+                return false;
+            }
+            if (matchedId != null && !setResolved(db, matchedId, itemId, date)) {
+                return false;
+            }
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private static boolean setResolved(SQLiteDatabase db, long id, @Nullable Long matchedId,
+                                       String date) {
         ContentValues values = new ContentValues();
+        values.put(COL_STATUS, Item.Status.RESOLVED.name());
+        values.put(COL_MATCHED_ITEM_ID, matchedId);
+        values.put(COL_RESOLVED_DATE, date);
+        return db.update(TABLE_ITEMS, values, COL_ID + " = ? AND " + COL_STATUS + " = ?",
+                new String[]{String.valueOf(id), Item.Status.OPEN.name()}) > 0;
+    }
+
+    /**
+     * Sets the item, and the item it is matched with (if any), to RETURNED.
+     * Returns true if the item was changed.
+     */
+    public boolean markReturned(Item item) {
+        ContentValues values = new ContentValues();
+        values.put(COL_STATUS, Item.Status.RETURNED.name());
         values.put(COL_RETURNED, 1);
-        return dbHelper.getWritableDatabase().update(TABLE_ITEMS, values,
-                COL_ID + " = ?", new String[]{String.valueOf(id)}) > 0;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            boolean changed = db.update(TABLE_ITEMS, values, COL_ID + " = ?",
+                    new String[]{String.valueOf(item.getId())}) > 0;
+            if (changed && item.getMatchedItemId() != null) {
+                db.update(TABLE_ITEMS, values, COL_ID + " = ?",
+                        new String[]{String.valueOf(item.getMatchedItemId())});
+            }
+            db.setTransactionSuccessful();
+            return changed;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     // ---- Delete ----
 
+    /** Deletes the item; an item it was matched with keeps its status but loses the link. */
     public boolean delete(long id) {
-        return dbHelper.getWritableDatabase().delete(TABLE_ITEMS,
-                COL_ID + " = ?", new String[]{String.valueOf(id)}) > 0;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues unlink = new ContentValues();
+            unlink.putNull(COL_MATCHED_ITEM_ID);
+            db.update(TABLE_ITEMS, unlink, COL_MATCHED_ITEM_ID + " = ?",
+                    new String[]{String.valueOf(id)});
+            boolean deleted = db.delete(TABLE_ITEMS,
+                    COL_ID + " = ?", new String[]{String.valueOf(id)}) > 0;
+            db.setTransactionSuccessful();
+            return deleted;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     // ---- Helpers ----
@@ -143,6 +244,10 @@ public class ItemRepository {
         return items;
     }
 
+    /**
+     * The fields the add/edit form owns. Status, match and resolved date are left out: they
+     * are only changed by resolve() / markReturned(), and new rows get the DB default OPEN.
+     */
     private static ContentValues toValues(Item item) {
         ContentValues values = new ContentValues();
         values.put(COL_NAME, item.getName());
@@ -154,7 +259,6 @@ public class ItemRepository {
         values.put(COL_LONGITUDE, item.getLongitude());
         values.put(COL_TYPE, item.getType().name());
         values.put(COL_PHOTO, item.getPhoto());
-        values.put(COL_RETURNED, item.isReturned() ? 1 : 0);
         values.put(COL_OWNER, item.getOwnerUsername());
         return values;
     }
@@ -174,7 +278,10 @@ public class ItemRepository {
         }
         item.setType(Item.Type.valueOf(c.getString(c.getColumnIndexOrThrow(COL_TYPE))));
         item.setPhoto(c.getString(c.getColumnIndexOrThrow(COL_PHOTO)));
-        item.setReturned(c.getInt(c.getColumnIndexOrThrow(COL_RETURNED)) == 1);
+        item.setStatus(Item.Status.valueOf(c.getString(c.getColumnIndexOrThrow(COL_STATUS))));
+        int matchedIndex = c.getColumnIndexOrThrow(COL_MATCHED_ITEM_ID);
+        item.setMatchedItemId(c.isNull(matchedIndex) ? null : c.getLong(matchedIndex));
+        item.setResolvedDate(c.getString(c.getColumnIndexOrThrow(COL_RESOLVED_DATE)));
         item.setOwnerUsername(c.getString(c.getColumnIndexOrThrow(COL_OWNER)));
         return item;
     }
