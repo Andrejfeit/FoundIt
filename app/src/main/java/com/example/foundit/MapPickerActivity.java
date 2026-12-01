@@ -3,6 +3,7 @@ package com.example.foundit;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.preference.PreferenceManager;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -48,12 +49,18 @@ public class MapPickerActivity extends AppCompatActivity {
     @Nullable
     private GeoPoint picked;
 
-    /** osmdroid needs its configuration (and a user agent for the OSM tile servers) first. */
+    /**
+     * osmdroid needs its configuration loaded before any MapView is created. The OSM tile
+     * servers answer 403 ("not following the tile usage policy") unless the app sends a
+     * user agent that identifies it, so set "FoundIt/1.0 (com.example.foundit)".
+     * Call this before setContentView() in every screen that shows a map.
+     */
+    @SuppressWarnings("deprecation") // android.preference: avoids an extra androidx dependency
     public static void configureOsmdroid(Context context) {
         Context app = context.getApplicationContext();
-        Configuration.getInstance().load(app,
-                app.getSharedPreferences("osmdroid", Context.MODE_PRIVATE));
-        Configuration.getInstance().setUserAgentValue(app.getPackageName());
+        Configuration.getInstance().load(app, PreferenceManager.getDefaultSharedPreferences(app));
+        Configuration.getInstance().setUserAgentValue(
+                "FoundIt/" + BuildConfig.VERSION_NAME + " (" + BuildConfig.APPLICATION_ID + ")");
     }
 
     @Override
