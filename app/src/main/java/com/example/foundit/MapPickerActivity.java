@@ -18,14 +18,14 @@ import com.google.android.material.appbar.MaterialToolbar;
 import org.osmdroid.config.Configuration;
 import org.osmdroid.events.MapEventsReceiver;
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase;
-import org.osmdroid.tileprovider.tilesource.XYTileSource;
 import org.osmdroid.util.GeoPoint;
+import org.osmdroid.util.MapTileIndex;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
 
 /**
- * OpenStreetMap (osmdroid) screen for picking a point. Tapping the map places a marker,
+ * Map (osmdroid, Esri World Street Map tiles) screen for picking a point. Tapping the map places a marker,
  * "Confirm" returns its coordinates in EXTRA_LATITUDE / EXTRA_LONGITUDE.
  * Pass the same extras in to start with a marker already placed.
  */
@@ -50,30 +50,35 @@ public class MapPickerActivity extends AppCompatActivity {
     @Nullable
     private GeoPoint picked;
 
+    private static final String ESRI_STREET_MAP_URL =
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/";
+
     /**
-     * osmdroid needs its configuration loaded before any MapView is created. The OSM tile
-     * servers answer 403 ("not following the tile usage policy") unless the app sends a
-     * user agent that identifies it, so set "FoundIt/1.0 (com.example.foundit)".
-     * Call this before setContentView() in every screen that shows a map.
+     * osmdroid needs its configuration loaded and the user agent (the app package name) set
+     * before any MapView is created. Call this before setContentView() in every map screen.
      */
     @SuppressWarnings("deprecation") // android.preference: avoids an extra androidx dependency
     public static void configureOsmdroid(Context context) {
         Context app = context.getApplicationContext();
         Configuration.getInstance().load(app, PreferenceManager.getDefaultSharedPreferences(app));
-        Configuration.getInstance().setUserAgentValue(
-                "FoundIt/" + BuildConfig.VERSION_NAME + " (" + BuildConfig.APPLICATION_ID + ")");
+        Configuration.getInstance().setUserAgentValue(app.getPackageName());
     }
 
     /**
-     * Carto Voyager raster tiles (OpenStreetMap data). Used instead of the OSM tile servers,
-     * which answer 403 to the app. Use this for every map screen; don't use MAPNIK.
+     * Esri World Street Map tiles (no API key). Used for every map screen instead of the
+     * OSM (403) and Carto (needs a key) servers. Esri URLs are .../tile/{zoom}/{y}/{x}.
      */
     public static OnlineTileSourceBase createTileSource() {
-        return new XYTileSource("CartoVoyager", 0, 19, 256, ".png", new String[]{
-                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"},
-                "© OpenStreetMap contributors © CARTO");
+        return new OnlineTileSourceBase("EsriWorldStreetMap", 0, 19, 256, ".jpg",
+                new String[]{ESRI_STREET_MAP_URL}, "Tiles © Esri") {
+            @Override
+            public String getTileURLString(long pMapTileIndex) {
+                return getBaseUrl()
+                        + MapTileIndex.getZoom(pMapTileIndex) + "/"
+                        + MapTileIndex.getY(pMapTileIndex) + "/"   // y before x
+                        + MapTileIndex.getX(pMapTileIndex);
+            }
+        };
     }
 
     @Override
