@@ -10,7 +10,11 @@ import android.location.Location;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -63,6 +67,9 @@ public class AddItemActivity extends AppCompatActivity {
     private static final String STATE_LAT = "lat";
     private static final String STATE_LNG = "lng";
 
+    /** Typed addresses are searched inside this city. */
+    private static final String GEOCODE_CITY_SUFFIX = ", Skopje";
+
     private TextInputLayout nameLayout;
     private TextInputLayout locationLayout;
     private TextInputEditText nameInput;
@@ -73,6 +80,7 @@ public class AddItemActivity extends AppCompatActivity {
     private TextView coordinatesView;
     private ProgressBar locationProgress;
     private Button locationButton;
+    private Button findAddressButton;
     private ImageView photoPreview;
     private Button pickPhotoButton;
     private Button removePhotoButton;
@@ -90,6 +98,8 @@ public class AddItemActivity extends AppCompatActivity {
     private Double latitude;
     @Nullable
     private Double longitude;
+    /** True while the app itself writes into the location field (not the user typing). */
+    private boolean settingLocationText;
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
@@ -125,6 +135,7 @@ public class AddItemActivity extends AppCompatActivity {
         coordinatesView = findViewById(R.id.add_coordinates);
         locationProgress = findViewById(R.id.location_progress);
         locationButton = findViewById(R.id.btn_use_location);
+        findAddressButton = findViewById(R.id.btn_find_address);
         photoPreview = findViewById(R.id.add_photo_preview);
         pickPhotoButton = findViewById(R.id.btn_pick_photo);
         removePhotoButton = findViewById(R.id.btn_remove_photo);
@@ -137,6 +148,14 @@ public class AddItemActivity extends AppCompatActivity {
         Button saveButton = findViewById(R.id.btn_save_item);
         saveButton.setOnClickListener(v -> saveItem());
         locationButton.setOnClickListener(v -> requestCurrentLocation());
+        findAddressButton.setOnClickListener(v -> findAddress());
+        locationInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                findAddress();
+                return true;
+            }
+            return false;
+        });
         pickPhotoButton.setOnClickListener(v -> pickPhotoLauncher.launch(new String[]{"image/*"}));
         removePhotoButton.setOnClickListener(v -> {
             photoUri = null;
@@ -167,6 +186,32 @@ public class AddItemActivity extends AppCompatActivity {
         }
         showCoordinates();
         showPhoto();
+    }
+
+    @Override
+    protected void onPostCreate(@Nullable Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        // Added here, after the field's text has been filled/restored, so that only the
+        // user's own typing counts. Typing a different address makes the saved coordinates
+        // stale, so drop them until "Find address" or "Use my current location" is used again.
+        locationInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!settingLocationText && latitude != null) {
+                    latitude = null;
+                    longitude = null;
+                    showCoordinates();
+                }
+            }
+        });
     }
 
     private void fillForm(Item item) {
@@ -382,10 +427,90 @@ public class AddItemActivity extends AppCompatActivity {
         if (addresses == null || addresses.isEmpty()) {
             return;
         }
-        String text = formatAddress(addresses.get(0));
-        if (!TextUtils.isEmpty(text)) {
-            locationInput.setText(text);
-            locationLayout.setError(null);
+        setLocationText(formatAddress(addresses.get(0)));
+    }
+
+    /** Puts an address found by the Geocoder into the field without clearing the coordinates. */
+    private void setLocationText(String text) {
+        if (TextUtils.isEmpty(text)) {
+            return;
+        }
+        settingLocationText = true;
+        locationInput.setText(text);
+        locationInput.setSelection(text.length());
+        settingLocationText = false;
+        locationLayout.setError(null);
+    }
+
+    // ---- Address search (typed address -> coordinates) ----
+
+    /** Looks up the typed address in Skopje and stores its coordinates. */
+    @SuppressWarnings("deprecation")
+    private void findAddress() {
+        locationLayout.setError(null);
+        String query = textOf(locationInput);
+        if (TextUtils.isEmpty(query)) {
+            locationLayout.setError(getString(R.string.error_location_required));
+            Toast.makeText(this, R.string.toast_address_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!Geocoder.isPresent()) {
+            Toast.makeText(this, R.string.toast_geocoder_unavailable, Toast.LENGTH_LONG).show();
+            return;
+        }
+        hideKeyboard();
+        setLocationLoading(true);
+
+        String fullQuery = query + GEOCODE_CITY_SUFFIX;
+        Geocoder geocoder = new Geocoder(this, Locale.getDefault());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            geocoder.getFromLocationName(fullQuery, 1, new Geocoder.GeocodeListener() {
+                @Override
+                public void onGeocode(@NonNull List<Address> addresses) {
+                    runOnUiThread(() -> onAddressSearchResult(addresses));
+                }
+
+                @Override
+                public void onError(@Nullable String errorMessage) {
+                    runOnUiThread(() -> onAddressSearchResult(null));
+                }
+            });
+        } else {
+            // The old Geocoder call blocks, so run it off the main thread.
+            new Thread(() -> {
+                List<Address> addresses = null;
+                try {
+                    addresses = geocoder.getFromLocationName(fullQuery, 1);
+                } catch (IOException | IllegalArgumentException ignored) {
+                    // No network or bad input: treated as "not found" below.
+                }
+                List<Address> result = addresses;
+                runOnUiThread(() -> onAddressSearchResult(result));
+            }).start();
+        }
+    }
+
+    private void onAddressSearchResult(@Nullable List<Address> addresses) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        setLocationLoading(false);
+        Address address = (addresses == null || addresses.isEmpty()) ? null : addresses.get(0);
+        if (address == null || !address.hasLatitude() || !address.hasLongitude()) {
+            Toast.makeText(this, R.string.toast_address_not_found, Toast.LENGTH_LONG).show();
+            return;
+        }
+        latitude = address.getLatitude();
+        longitude = address.getLongitude();
+        setLocationText(formatAddress(address));
+        showCoordinates();
+        Toast.makeText(this, R.string.toast_location_found, Toast.LENGTH_SHORT).show();
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(locationInput.getWindowToken(), 0);
         }
     }
 
@@ -411,6 +536,7 @@ public class AddItemActivity extends AppCompatActivity {
     private void setLocationLoading(boolean loading) {
         locationProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
         locationButton.setEnabled(!loading);
+        findAddressButton.setEnabled(!loading);
     }
 
     private void showCoordinates() {
