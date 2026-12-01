@@ -105,6 +105,13 @@
                 android:text="@string/btn_use_location"
                 app:icon="@drawable/ic_place" />
 
+            <Button
+                android:id="@+id/btn_pick_on_map"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_pick_on_map" />
+
             <ProgressBar
                 android:id="@+id/location_progress"
                 style="?android:attr/progressBarStyleSmall"

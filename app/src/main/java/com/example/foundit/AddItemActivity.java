@@ -26,6 +26,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -81,6 +82,7 @@ public class AddItemActivity extends AppCompatActivity {
     private ProgressBar locationProgress;
     private Button locationButton;
     private Button findAddressButton;
+    private Button pickOnMapButton;
     private ImageView photoPreview;
     private Button pickPhotoButton;
     private Button removePhotoButton;
@@ -104,6 +106,10 @@ public class AddItemActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
                     this::onLocationPermissionResult);
+
+    private final ActivityResultLauncher<Intent> mapPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    this::onMapPicked);
 
     private final ActivityResultLauncher<String[]> pickPhotoLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(),
@@ -136,6 +142,7 @@ public class AddItemActivity extends AppCompatActivity {
         locationProgress = findViewById(R.id.location_progress);
         locationButton = findViewById(R.id.btn_use_location);
         findAddressButton = findViewById(R.id.btn_find_address);
+        pickOnMapButton = findViewById(R.id.btn_pick_on_map);
         photoPreview = findViewById(R.id.add_photo_preview);
         pickPhotoButton = findViewById(R.id.btn_pick_photo);
         removePhotoButton = findViewById(R.id.btn_remove_photo);
@@ -149,6 +156,7 @@ public class AddItemActivity extends AppCompatActivity {
         saveButton.setOnClickListener(v -> saveItem());
         locationButton.setOnClickListener(v -> requestCurrentLocation());
         findAddressButton.setOnClickListener(v -> findAddress());
+        pickOnMapButton.setOnClickListener(v -> openMapPicker());
         locationInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 findAddress();
@@ -507,6 +515,34 @@ public class AddItemActivity extends AppCompatActivity {
         Toast.makeText(this, R.string.toast_location_found, Toast.LENGTH_SHORT).show();
     }
 
+    // ---- Map picker (osmdroid) ----
+
+    private void openMapPicker() {
+        Intent intent = new Intent(this, MapPickerActivity.class);
+        if (latitude != null && longitude != null) {
+            intent.putExtra(MapPickerActivity.EXTRA_LATITUDE, latitude.doubleValue());
+            intent.putExtra(MapPickerActivity.EXTRA_LONGITUDE, longitude.doubleValue());
+        }
+        mapPickerLauncher.launch(intent);
+    }
+
+    private void onMapPicked(ActivityResult result) {
+        Intent data = result.getData();
+        if (result.getResultCode() != RESULT_OK || data == null
+                || !data.hasExtra(MapPickerActivity.EXTRA_LATITUDE)
+                || !data.hasExtra(MapPickerActivity.EXTRA_LONGITUDE)) {
+            return; // cancelled
+        }
+        double lat = data.getDoubleExtra(MapPickerActivity.EXTRA_LATITUDE, 0);
+        double lng = data.getDoubleExtra(MapPickerActivity.EXTRA_LONGITUDE, 0);
+        latitude = lat;
+        longitude = lng;
+        showCoordinates();
+        // Fill the location field with the address at the picked point, when one is found.
+        setLocationLoading(true);
+        lookUpAddress(lat, lng);
+    }
+
     private void hideKeyboard() {
         InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
         if (imm != null) {
@@ -537,6 +573,7 @@ public class AddItemActivity extends AppCompatActivity {
         locationProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
         locationButton.setEnabled(!loading);
         findAddressButton.setEnabled(!loading);
+        pickOnMapButton.setEnabled(!loading);
     }
 
     private void showCoordinates() {
