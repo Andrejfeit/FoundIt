@@ -17,13 +17,23 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One card per location, listing the items reported there and its coordinates
- * (text only, the map comes later).
+ * One card per location, listing the items reported there and its coordinates.
+ * Shown under the map in the Locations tab; tapping a card moves the map there.
  */
 public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.LocationViewHolder> {
 
+    public interface OnLocationClickListener {
+        /** @param items the items reported at the tapped location */
+        void onLocationClick(List<Item> items);
+    }
+
     private final List<String> locations = new ArrayList<>();
     private final List<List<Item>> itemsPerLocation = new ArrayList<>();
+    private final OnLocationClickListener listener;
+
+    public LocationAdapter(OnLocationClickListener listener) {
+        this.listener = listener;
+    }
 
     public void setGroups(Map<String, List<Item>> groups) {
         locations.clear();
@@ -80,6 +90,7 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.Locati
             lines.append(context.getString(R.string.location_item_line, item.getName(), label));
         }
         holder.items.setText(lines.toString());
+        holder.itemView.setOnClickListener(v -> listener.onLocationClick(items));
     }
 
     @Override

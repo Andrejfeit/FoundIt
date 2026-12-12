@@ -1,9 +1,7 @@
 package com.example.foundit;
 
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.preference.PreferenceManager;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -13,20 +11,18 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.foundit.utils.InsetsHelper;
+import com.example.foundit.utils.MapUtils;
 import com.google.android.material.appbar.MaterialToolbar;
 
-import org.osmdroid.config.Configuration;
 import org.osmdroid.events.MapEventsReceiver;
-import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase;
 import org.osmdroid.util.GeoPoint;
-import org.osmdroid.util.MapTileIndex;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
 
 /**
- * Map (osmdroid, Esri World Street Map tiles) screen for picking a point. Tapping the map places a marker,
- * "Confirm" returns its coordinates in EXTRA_LATITUDE / EXTRA_LONGITUDE.
+ * Map (osmdroid, Esri World Street Map tiles) screen for picking a point. Tapping the map
+ * places a marker, "Confirm" returns its coordinates in EXTRA_LATITUDE / EXTRA_LONGITUDE.
  * Pass the same extras in to start with a marker already placed.
  */
 public class MapPickerActivity extends AppCompatActivity {
@@ -34,8 +30,6 @@ public class MapPickerActivity extends AppCompatActivity {
     public static final String EXTRA_LATITUDE = "com.example.foundit.EXTRA_LATITUDE";
     public static final String EXTRA_LONGITUDE = "com.example.foundit.EXTRA_LONGITUDE";
 
-    /** Center of Skopje, used when no point is given. */
-    private static final GeoPoint SKOPJE = new GeoPoint(42.0, 21.43);
     private static final double DEFAULT_ZOOM = 13.0;
     private static final double POINT_ZOOM = 16.0;
 
@@ -50,41 +44,10 @@ public class MapPickerActivity extends AppCompatActivity {
     @Nullable
     private GeoPoint picked;
 
-    private static final String ESRI_STREET_MAP_URL =
-            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/";
-
-    /**
-     * osmdroid needs its configuration loaded and the user agent (the app package name) set
-     * before any MapView is created. Call this before setContentView() in every map screen.
-     */
-    @SuppressWarnings("deprecation") // android.preference: avoids an extra androidx dependency
-    public static void configureOsmdroid(Context context) {
-        Context app = context.getApplicationContext();
-        Configuration.getInstance().load(app, PreferenceManager.getDefaultSharedPreferences(app));
-        Configuration.getInstance().setUserAgentValue(app.getPackageName());
-    }
-
-    /**
-     * Esri World Street Map tiles (no API key). Used for every map screen instead of the
-     * OSM (403) and Carto (needs a key) servers. Esri URLs are .../tile/{zoom}/{y}/{x}.
-     */
-    public static OnlineTileSourceBase createTileSource() {
-        return new OnlineTileSourceBase("EsriWorldStreetMap", 0, 19, 256, ".jpg",
-                new String[]{ESRI_STREET_MAP_URL}, "Tiles © Esri") {
-            @Override
-            public String getTileURLString(long pMapTileIndex) {
-                return getBaseUrl()
-                        + MapTileIndex.getZoom(pMapTileIndex) + "/"
-                        + MapTileIndex.getY(pMapTileIndex) + "/"   // y before x
-                        + MapTileIndex.getX(pMapTileIndex);
-            }
-        };
-    }
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        configureOsmdroid(this); // must happen before the MapView is inflated
+        MapUtils.configureOsmdroid(this); // must happen before the MapView is inflated
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_map_picker);
         InsetsHelper.applySystemBarPadding(findViewById(R.id.map_picker_root), true);
@@ -99,7 +62,7 @@ public class MapPickerActivity extends AppCompatActivity {
         infoView = findViewById(R.id.map_picker_info);
         confirmButton = findViewById(R.id.btn_confirm_location);
 
-        mapView.setTileSource(createTileSource());
+        mapView.setTileSource(MapUtils.createTileSource());
         mapView.setMultiTouchControls(true);
         mapView.setTilesScaledToDpi(true);
 
@@ -131,7 +94,7 @@ public class MapPickerActivity extends AppCompatActivity {
             placeMarker(start);
         } else {
             mapView.getController().setZoom(DEFAULT_ZOOM);
-            mapView.getController().setCenter(SKOPJE);
+            mapView.getController().setCenter(MapUtils.SKOPJE);
         }
 
         confirmButton.setOnClickListener(v -> confirm());

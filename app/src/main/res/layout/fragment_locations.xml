@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Locations tab: map with a marker per item (top) and the items grouped by location (bottom). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/list_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="4dp"
+        android:text="@string/title_locations"
+        android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="3">
+
+        <org.osmdroid.views.MapView
+            android:id="@+id/locations_map"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Legend: marker colors -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="8dp"
+            android:background="@drawable/bg_badge"
+            android:backgroundTint="#E6FFFFFF"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                style="@style/MapLegendItem"
+                android:text="@string/map_legend_lost"
+                android:textColor="@color/badge_lost" />
+
+            <TextView
+                style="@style/MapLegendItem"
+                android:layout_marginStart="10dp"
+                android:text="@string/map_legend_found"
+                android:textColor="@color/badge_found" />
+
+            <TextView
+                style="@style/MapLegendItem"
+                android:layout_marginStart="10dp"
+                android:text="@string/map_legend_resolved"
+                android:textColor="@color/status_returned" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:background="#B3FFFFFF"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="@string/map_attribution"
+            android:textColor="#333333"
+            android:textSize="10sp" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:padding="8dp" />
+
+        <TextView
+            android:id="@+id/empty_view"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/empty_items"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>
