@@ -1,232 +1,240 @@
 # FoundIt
 
-FoundIt is an Android app that connects people who **lost** something in Skopje with people
-who **found** it. Users report lost and found items with a category, date, location (address,
-GPS or a point on the map) and photo. They can search and filter the reports, see them on a
-map, contact the person who reported an item, and mark items as matched and returned.
+**FoundIt** е Андроид апликација која ги поврзува луѓето што **изгубиле** предмет во Скопје со
+луѓето што го **пронашле**. Корисниците објавуваат изгубени и пронајдени предмети со категорија,
+датум, локација (адреса, GPS или точка на мапа) и фотографија. Објавите може да се пребаруваат и
+филтрираат, да се видат на мапа, може да се контактира лицето што го објавило предметот, а
+предметите може да се поврзат (изгубен ↔ пронајден) и да се означат како вратени.
 
-Built for the *Android Programming* course project (milestones 24.11, 1.12 and 15.12.2026).
+Проект по предметот *Андроид програмирање* (фази 24.11, 1.12 и 15.12.2026).
 
 ---
 
-## Features
+## Функционалности
 
-| Spec requirement | Where it is in the app |
+| Барање од проектната задача | Каде е во апликацијата |
 | --- | --- |
-| Report lost items / found items | **+** in the toolbar → *Report an item* (`AddItemActivity`) |
-| Search by category, location and date | Home tab: search by name, category and status filters, date picker. Items by location: Locations tab |
-| Show where items were lost / found | **Locations** tab: map with a marker per item + list grouped by location |
-| Contact between the two people | *Contact* button on the item details screen |
-| Mark an item as returned | *Found it!* / *This belongs to a lost item* → *Mark as returned* |
-| Current location + marking the place | *Use my current location*, *Find address*, *Pick on map* in the report form |
-| Login / registration | `LoginActivity`, `RegisterActivity` |
+| Објавување изгубени / пронајдени предмети | **+** во Toolbar → *Report an item* (`AddItemActivity`) |
+| Пребарување според категорија, локација и датум | Home: поле за пребарување (име **или локација**), филтер за категорија, статус и датум |
+| Прикажување на локациите | Таб **Locations**: мапа со маркери + листа на предмети групирани по локација |
+| Контакт меѓу двете лица | Копче *Contact* во деталите: повик, SMS или е-пошта |
+| Враќање на предметот | *Found it!* / *This belongs to a lost item* → *Mark as returned* |
+| Моментална локација и означување на местото | *Use my current location*, *Find address*, *Pick on map* во формата |
+| Toolbar со мени | Пребарување/филтри, нова објава, профил, Lost / Found / мапа, одјава |
+| Кориснички профил | *My profile* во менито (`ProfileActivity`) |
+| Најава / регистрација | `LoginActivity`, `RegisterActivity` |
 
-More details:
+Детали:
 
-- **Lists**: Home (all items, newest first), Lost and Found tabs. Each row shows a *Lost/Found*
-  badge and a status badge (*Open*, *Resolved*, *Returned*).
-- **Item details**: photo, category, location with coordinates, date and description. The
-  person who reported the item can edit or delete it.
-- **Resolve flow**: on a lost item, *Found it!* lists the open found items (same category
-  first) to pick the match, or *Found it myself*. On a found item, *This belongs to a lost
-  item* does the same from the other side. Both linked items become **Resolved**, a
-  *Matched with: …* link opens the other item, and *Mark as returned* sets both to
-  **Returned**.
-- **Photos**: choose one from the gallery or take one with the camera.
-- **Map**: red markers for lost items, green for found items, grey for resolved/returned items.
-  Tap a marker for a pop-up and tap the pop-up to open the item. Tap a location card under
-  the map to move the map there. If location permission was granted, your own position is
-  shown as well.
+- **Листи**: Home (сите предмети, најновите прво), Lost и Found. Секој ред има ознака
+  *Lost/Found* и ознака за статус (*Open*, *Resolved*, *Returned*).
+- **Детали за предмет**: фотографија, категорија, локација со координати, датум и опис.
+  Лицето што го објавило предметот може да го уреди или избрише.
+- **Контакт**: дијалог со телефонот или е-поштата на лицето што го објавило предметот. Копчињата
+  *Call* / *SMS* / *Email* ја отвораат соодветната апликација со подготвена порака за предметот.
+- **Поврзување и враќање**: кај изгубен предмет *Found it!* ги нуди отворените пронајдени
+  предмети (прво од истата категорија), или *Found it myself*. Кај пронајден предмет
+  *This belongs to a lost item* го прави истото од другата страна. Двата предмети стануваат
+  **Resolved**, се прикажува линк *Matched with: …* до другиот предмет, а
+  *Mark as returned* ги означува двата како **Returned**.
+- **Фотографии**: од галерија или со камера.
+- **Мапа**: црвени маркери за изгубени, зелени за пронајдени и сиви за решени/вратени предмети.
+  Допир на маркер отвора облаче, а допир на облачето ги отвора деталите. Допир на картичка
+  со локација под мапата ја поместува мапата таму. Ако е дозволена локацијата, се гледа и
+  моменталната позиција на корисникот.
+- **Профил**: корисничко име и контакт, број на изгубени / пронајдени / решени објави,
+  листа на сопствените објави и одјава.
 
 ---
 
-## Installation
+## Инсталација
 
-### Requirements
+### Потребно
 
-- Android Studio (recent version with Android Gradle Plugin 9.x support)
-- JDK 17 or newer (Android Studio's bundled JDK works)
-- Android SDK Platform 37 (the app runs on **Android 7.0 / API 24** and newer)
-- Internet on the device/emulator for map tiles and address search
+- Android Studio (понова верзија со поддршка за Android Gradle Plugin 9.x)
+- JDK 17 или понов (доволен е JDK-то што доаѓа со Android Studio)
+- Android SDK Platform 37 (апликацијата работи на **Android 7.0 / API 24** и понови)
+- Интернет на уредот/емулаторот (за мапите и пребарувањето адреси)
 
-No API keys are needed.
+Не е потребен API клуч.
 
-### Build and run from Android Studio
+### Од Android Studio
 
-1. Clone the repository:
+1. Клонирајте го репозиториумот:
    ```bash
    git clone https://github.com/g5bn2zfn79-png/FoundIt.git
    ```
-2. In Android Studio choose **File → Open** and select the `FoundIt` folder. Wait for the
-   Gradle sync to finish.
-3. Start an emulator (a *Google APIs* or *Google Play* image, so location and the camera work)
-   or connect a phone with USB debugging enabled.
-4. Press **Run ▶** (configuration `app`).
+2. Во Android Studio: **File → Open** и изберете ја папката `FoundIt`. Почекајте Gradle sync
+   да заврши.
+3. Стартувајте емулатор (слика *Google APIs* или *Google Play*, за да работат локацијата и
+   камерата) или поврзете телефон со вклучено USB debugging.
+4. Притиснете **Run ▶** (конфигурација `app`).
 
-### Build from the command line
+### Од командна линија
 
 ```bash
-./gradlew assembleDebug          # builds app/build/outputs/apk/debug/app-debug.apk
-./gradlew installDebug           # installs it on the connected device/emulator
+./gradlew assembleDebug    # го гради app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug     # го инсталира на поврзаниот уред/емулатор
 ```
 
-### Emulator tips
+### Совети за емулаторот
 
-- Set a location in Skopje via *Extended controls (⋯) → Location* before using
+- Поставете локација во Скопје преку *Extended controls (⋯) → Location* пред да користите
   *Use my current location*.
-- To start again with a fresh database:
-  `adb shell pm clear com.example.foundit`
+- За почеток со празна база: `adb shell pm clear com.example.foundit`
 
 ---
 
-## How to use the app
+## Користење
 
-1. **Register** with a username, a phone number or email (shown to others when they press
-   *Contact*), and a password. Then **log in**. You stay logged in until you choose
-   *Logout* in the toolbar menu.
-2. **Browse**: the bottom navigation switches between *Home*, *Lost*, *Found* and
-   *Locations*. On Home, type in the search box or use the category, status
-   (*Any / Open / Resolved*) and date filters.
-3. **Report an item**: tap **+** in the toolbar. Enter the name, description and category and
-   choose *Lost* or *Found*. Set the location in one of three ways:
-   - type an address and tap **Find address** (it is looked up in Skopje),
-   - tap **Use my current location**, or
-   - tap **Pick on map** and tap the exact spot, then **Confirm**.
+1. **Регистрација**: корисничко име, телефон или е-пошта (се прикажува на другите кога ќе
+   притиснат *Contact*) и лозинка. Потоа **најава**. Корисникот останува најавен сè додека не
+   избере *Logout*.
+2. **Прегледување**: долната навигација менува меѓу *Home*, *Lost*, *Found* и *Locations*.
+   Истото може и од менито во Toolbar (*Lost items*, *Found items*, *Map of locations*).
+3. **Пребарување**: иконата 🔍 во Toolbar го отвора Home со курсор во полето за пребарување.
+   Внесете дел од името или локацијата (на пр. „Mall“) и користете ги филтрите за категорија,
+   статус (*Any / Open / Resolved*) и датум.
+4. **Нова објава**: **+** во Toolbar. Внесете име, опис и категорија и изберете *Lost* или
+   *Found*. Локацијата се поставува на еден од три начини:
+   - внесете адреса и **Find address** (се бара во Скопје),
+   - **Use my current location**, или
+   - **Pick on map**, допрете го точното место и **Confirm**.
 
-   Optionally add a photo (**Choose from gallery** or **Take photo**), then **Save item**.
-4. **Open an item** from any list or from a map marker to see its details. Tap **Contact** to
-   see the reporter's phone/email. Use **Edit** or **Delete** on your own reports.
-5. **Close the case**: on your lost item tap **Found it!** and pick the matching found item
-   (or *Found it myself*). The finder can do the same with **This belongs to a lost item**.
-   When the item is handed over, tap **Mark as returned**.
-6. **Locations** tab: see all reports on the map, and below it the same items grouped by
-   location.
+   По желба додадете фотографија (**Choose from gallery** или **Take photo**) и **Save item**.
+5. **Детали**: отворете предмет од листа или од маркер на мапата. **Contact** нуди повик, SMS
+   или е-пошта до лицето што го објавило. Сопствените објави имаат **Edit** и **Delete**.
+6. **Затворање на случајот**: на вашиот изгубен предмет **Found it!** и изберете го
+   соодветниот пронајден предмет (или *Found it myself*). Наоѓачот може истото со
+   **This belongs to a lost item**. Кога предметот ќе се предаде, **Mark as returned**.
+7. **Профил**: менито → **My profile** ги покажува вашите податоци, статистика и објави.
 
-The database comes with six sample items so the lists and the map are not empty on first
-start. Sample items have no owner, so any logged-in user can edit or resolve them.
+Базата доаѓа со шест примерни предмети, за листите и мапата да не се празни при прво
+стартување. Тие немаат сопственик, па секој најавен корисник може да ги уредува или решава.
 
 ---
 
-## Architecture
+## Архитектура
 
-The app is written in **Java** with AndroidX views (no Kotlin, no Compose). Data is stored in a
-local **SQLite** database. Screens are activities and fragments that read and write data
-through small repository classes.
+Апликацијата е напишана во **Java** со AndroidX views (без Kotlin и Compose). Податоците се
+чуваат во локална **SQLite** база. Екраните се активности и фрагменти кои читаат и пишуваат
+податоци преку repository класи.
 
 ```
-┌──────────────────────── UI ────────────────────────┐
-│ LoginActivity ─► MainActivity (Toolbar + BottomNav)│
-│ RegisterActivity     ├─ HomeFragment ┐             │
+┌───────────────────────── UI ─────────────────────────┐
+│ LoginActivity ─► MainActivity (Toolbar + BottomNav)  │
+│ RegisterActivity     ├─ HomeFragment ┐               │
 │                      ├─ LostFragment ├─ BaseItemListFragment
 │                      ├─ FoundFragment┘  (RecyclerView + ItemAdapter)
-│                      └─ LocationsFragment (osmdroid map + LocationAdapter)
-│ DetailsActivity ◄── item id in an Intent extra     │
-│ AddItemActivity (add / edit) ─► MapPickerActivity  │
-└──────────────┬─────────────────────────────────────┘
+│                      └─ LocationsFragment (osmdroid мапа + LocationAdapter)
+│ DetailsActivity ◄── id на предметот во Intent extra  │
+│ AddItemActivity (нов / уреди) ─► MapPickerActivity   │
+│ ProfileActivity (од менито)                          │
+└──────────────┬───────────────────────────────────────┘
                │ ItemRepository / UserRepository
-┌──────────────▼─────────────────────────────────────┐
-│ DatabaseHelper (SQLiteOpenHelper) → foundit.db     │
-│   tables: items, users                             │
-└────────────────────────────────────────────────────┘
+┌──────────────▼───────────────────────────────────────┐
+│ DatabaseHelper (SQLiteOpenHelper) → foundit.db       │
+│   табели: items, users                               │
+└──────────────────────────────────────────────────────┘
 ```
 
-### Activities
+### Активности
 
-| Activity | Purpose |
+| Активност | Улога |
 | --- | --- |
-| `LoginActivity` | Launcher. Logs in, or skips to `MainActivity` if a session exists. |
-| `RegisterActivity` | Creates an account (validated username, contact and password). |
-| `MainActivity` | Toolbar with a menu (*Add item*, *Logout*) and a `BottomNavigationView` that swaps the four fragments. |
-| `DetailsActivity` | Shows one item (loaded by id from an Intent extra): contact, edit, delete, resolve, mark returned, *Matched with* link. |
-| `AddItemActivity` | Form for a new item, or for editing one when `EXTRA_ITEM_ID` is passed. Location (Geocoder, GPS, map picker) and photo (gallery, camera). |
-| `MapPickerActivity` | Full-screen map. A tap places a marker, *Confirm* returns latitude/longitude via an activity result. |
+| `LoginActivity` | Почетен екран. Најава, или директно `MainActivity` ако веќе постои сесија. |
+| `RegisterActivity` | Креирање профил (проверка на корисничко име, контакт и лозинка). |
+| `MainActivity` | Toolbar со мени и `BottomNavigationView` што ги менува четирите фрагменти. |
+| `DetailsActivity` | Еден предмет (се вчитува по id од Intent): контакт, уредување, бришење, поврзување, враќање, линк *Matched with*. |
+| `AddItemActivity` | Форма за нов предмет или уредување (со `EXTRA_ITEM_ID`). Локација (Geocoder, GPS, мапа) и фотографија (галерија, камера). |
+| `MapPickerActivity` | Мапа на цел екран. Допир поставува маркер, *Confirm* враќа ширина/должина како резултат. |
+| `ProfileActivity` | Профил на најавениот корисник: податоци, статистика, сопствени објави, одјава. |
 
-### Fragments
+### Фрагменти
 
-| Fragment | Purpose |
+| Фрагмент | Улога |
 | --- | --- |
-| `HomeFragment` | All items with search and category/status/date filters. |
-| `LostFragment` / `FoundFragment` | Items of one type. |
-| `BaseItemListFragment` | Shared RecyclerView code for the three list tabs. |
-| `LocationsFragment` | Map with coloured markers and pop-ups, plus the list of locations. |
+| `HomeFragment` | Сите предмети со пребарување (име или локација) и филтри за категорија, статус и датум. |
+| `LostFragment` / `FoundFragment` | Предмети од еден тип. |
+| `BaseItemListFragment` | Заеднички RecyclerView код за трите листи. |
+| `LocationsFragment` | Мапа со обоени маркери и облачиња, и листа на локации. |
 
-### Data layer (`db/`, `models/`)
+### Податочен слој (`db/`, `models/`)
 
-- `DatabaseHelper`: a single shared `SQLiteOpenHelper`. Creates the tables, inserts the sample
-  items and migrates old databases in `onUpgrade` without losing data.
-- `ItemRepository`: create, read, update and delete for items, search/filter, match
-  candidates, `resolve()` and `markReturned()` (both run in a transaction so the two
-  linked items always change together).
-- `UserRepository`: registration and login. Passwords are stored as SHA-256 hashes.
-- `Item`: the model, with `Type` (LOST/FOUND) and `Status` (OPEN/RESOLVED/RETURNED).
+- `DatabaseHelper`: еден заеднички `SQLiteOpenHelper`. Ги креира табелите, ги внесува
+  примерните предмети и ги надградува старите бази во `onUpgrade` без губење податоци.
+- `ItemRepository`: креирање, читање, ажурирање и бришење на предмети, пребарување/филтри,
+  кандидати за поврзување, `resolve()` и `markReturned()` (во трансакција, па двата поврзани
+  предмети секогаш се менуваат заедно).
+- `UserRepository`: регистрација и најава. Лозинките се чуваат како SHA-256 hash.
+- `Item`: моделот, со `Type` (LOST/FOUND) и `Status` (OPEN/RESOLVED/RETURNED).
 
-**Table `items`** (database version 2)
+**Табела `items`** (верзија на базата 2)
 
-| Column | Type | Notes |
+| Колона | Тип | Забелешка |
 | --- | --- | --- |
 | `id` | INTEGER PK | autoincrement |
 | `name`, `description`, `category` | TEXT | |
 | `date` | TEXT | `dd.MM.yyyy` |
-| `location` | TEXT | address / place name |
-| `latitude`, `longitude` | REAL | nullable |
-| `type` | TEXT | `LOST` or `FOUND` |
-| `photo` | TEXT | content URI of the photo, nullable |
-| `owner_username` | TEXT | who reported it (null for sample items) |
-| `status` | TEXT | `OPEN` (default), `RESOLVED`, `RETURNED` |
-| `matched_item_id` | INTEGER | id of the linked item of the other type, nullable |
-| `resolved_date` | TEXT | nullable |
-| `returned` | INTEGER | version 1 flag, kept in sync with `status = RETURNED` |
+| `location` | TEXT | адреса / име на место |
+| `latitude`, `longitude` | REAL | може да се празни |
+| `type` | TEXT | `LOST` или `FOUND` |
+| `photo` | TEXT | content URI на фотографијата, може да е празно |
+| `owner_username` | TEXT | кој го објавил (празно кај примерните) |
+| `status` | TEXT | `OPEN` (стандардно), `RESOLVED`, `RETURNED` |
+| `matched_item_id` | INTEGER | id на поврзаниот предмет од другиот тип, може да е празно |
+| `resolved_date` | TEXT | може да е празно |
+| `returned` | INTEGER | знаменце од верзија 1, синхронизирано со `status = RETURNED` |
 
-**Table `users`**: `id`, `username` (unique), `password` (SHA-256), `contact`.
+**Табела `users`**: `id`, `username` (уникатно), `password` (SHA-256), `contact`.
 
-### Other parts
+### Останато
 
-- `adapters/ItemAdapter`, `adapters/LocationAdapter`: RecyclerView adapters for item cards and
-  location cards.
-- `utils/SessionManager`: remembers the logged-in user in SharedPreferences.
-- `utils/MapUtils`: shared osmdroid setup (user agent, Esri tile source, Skopje centre).
-- `utils/InsetsHelper`: padding for the edge-to-edge layout.
-- Photos taken with the camera are saved in the app's private `files/photos/` folder and
-  shared with the camera app through a `FileProvider`.
+- `adapters/ItemAdapter`, `adapters/LocationAdapter`: RecyclerView адаптери за картичките со
+  предмети и со локации.
+- `utils/SessionManager`: го памети најавениот корисник во SharedPreferences.
+- `utils/MapUtils`: заедничко подесување на osmdroid (user agent, Esri tiles, центар Скопје).
+- `utils/InsetsHelper`: padding за edge-to-edge приказот.
+- Фотографиите од камерата се чуваат во приватната папка `files/photos/` и се споделуваат со
+  апликацијата за камера преку `FileProvider`.
 
-### Libraries
+### Библиотеки
 
-| Library | Used for |
+| Библиотека | За што |
 | --- | --- |
 | AndroidX AppCompat, Material Components, RecyclerView, ConstraintLayout, Activity | UI |
-| Google Play Services Location (`FusedLocationProviderClient`) | current location |
-| osmdroid 6.1.20 | maps (`MapPickerActivity`, `LocationsFragment`) |
-| Android `Geocoder` | address ↔ coordinates |
+| Google Play Services Location (`FusedLocationProviderClient`) | моментална локација |
+| osmdroid 6.1.20 | мапи (`MapPickerActivity`, `LocationsFragment`) |
+| Android `Geocoder` | адреса ↔ координати |
 
-### Why osmdroid instead of Google Maps
+### Зошто osmdroid наместо Google Maps
 
-The spec suggests a Google Map. The app uses **osmdroid** with **Esri World Street Map** tiles
-instead, because they need no API key or billing account, so the project builds and runs
-straight after cloning. The OpenStreetMap tile servers block apps like this one (HTTP 403,
-tile usage policy) and Carto tiles need a key, so Esri tiles are used. Attribution
-(“Tiles © Esri”) is shown on every map.
+Задачата предлага Google Map. Апликацијата користи **osmdroid** со **Esri World Street Map**
+tiles, бидејќи не бараат API клуч ни billing сметка, па проектот се гради и работи веднаш по
+клонирањето. Серверите на OpenStreetMap ги блокираат вакви апликации (HTTP 403, tile usage
+policy), а Carto бара клуч, па се користат Esri tiles. На секоја мапа стои „Tiles © Esri“.
 
-### Permissions
+### Дозволи
 
-| Permission | Why |
+| Дозвола | Зошто |
 | --- | --- |
-| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | *Use my current location* and the “you are here” dot (asked at runtime) |
-| `CAMERA` | *Take photo* (asked at runtime) |
-| `INTERNET`, `ACCESS_NETWORK_STATE` | map tiles |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | *Use my current location* и позицијата на мапата (се бара при користење) |
+| `CAMERA` | *Take photo* (се бара при користење) |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | tiles за мапата |
 
 ---
 
-## Project structure
+## Структура на проектот
 
 ```
 app/src/main/
 ├── AndroidManifest.xml
 ├── java/com/example/foundit/
-│   ├── *Activity.java          Login, Register, Main, Details, AddItem, MapPicker
+│   ├── *Activity.java          Login, Register, Main, Details, AddItem, MapPicker, Profile
 │   ├── fragments/              Home, Lost, Found, Locations, BaseItemList
 │   ├── adapters/               ItemAdapter, LocationAdapter
 │   ├── db/                     DatabaseHelper, ItemRepository, UserRepository
 │   ├── models/                 Item
 │   └── utils/                  SessionManager, MapUtils, InsetsHelper
-└── res/                        layouts, menus, drawables, strings, colors, xml/file_paths.xml
+└── res/                        layouts, менија, drawables, strings, colors, xml/file_paths.xml
 ```

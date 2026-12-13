@@ -1,8 +1,10 @@
 package com.example.foundit;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Paint;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -58,6 +60,7 @@ public class DetailsActivity extends AppCompatActivity {
     private TextView coordinatesView;
     private TextView dateView;
     private TextView descriptionView;
+    private Button contactButton;
     private Button resolveButton;
     private Button returnedButton;
     private View ownerActions;
@@ -99,7 +102,7 @@ public class DetailsActivity extends AppCompatActivity {
         returnedButton = findViewById(R.id.btn_mark_returned);
         ownerActions = findViewById(R.id.details_owner_actions);
 
-        Button contactButton = findViewById(R.id.btn_contact);
+        contactButton = findViewById(R.id.btn_contact);
         Button editButton = findViewById(R.id.btn_edit);
         Button deleteButton = findViewById(R.id.btn_delete);
 
@@ -150,6 +153,10 @@ public class DetailsActivity extends AppCompatActivity {
 
         boolean canEdit = canEdit(item);
         ownerActions.setVisibility(canEdit ? View.VISIBLE : View.GONE);
+        // No point contacting yourself about your own report.
+        boolean own = item.getOwnerUsername() != null
+                && item.getOwnerUsername().equals(SessionManager.getUsername(this));
+        contactButton.setVisibility(own ? View.GONE : View.VISIBLE);
     }
 
     private void bindStatus() {
@@ -255,14 +262,51 @@ public class DetailsActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Shows the reporter's phone or email with buttons that open the dialer / SMS app or an
+     * email app, with a message about this item already filled in.
+     */
     private void showContact() {
         String owner = item.getOwnerUsername();
         String contact = owner == null ? null : new UserRepository(this).getContact(owner);
         if (TextUtils.isEmpty(contact)) {
             Toast.makeText(this, R.string.toast_no_contact, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String message = getString(item.getType() == Item.Type.LOST
+                ? R.string.contact_message_lost : R.string.contact_message_found, item.getName());
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_contact_title, owner))
+                .setMessage(contact)
+                .setNegativeButton(R.string.dialog_close, null);
+        if (contact.contains("@")) {
+            dialog.setPositiveButton(R.string.btn_email, (d, w) -> {
+                Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+                intent.putExtra(Intent.EXTRA_EMAIL, new String[]{contact});
+                intent.putExtra(Intent.EXTRA_SUBJECT,
+                        getString(R.string.contact_email_subject, item.getName()));
+                intent.putExtra(Intent.EXTRA_TEXT, message);
+                startContactApp(intent);
+            });
         } else {
-            Toast.makeText(this, getString(R.string.toast_contact_details, owner, contact),
-                    Toast.LENGTH_LONG).show();
+            dialog.setPositiveButton(R.string.btn_call, (d, w) ->
+                    startContactApp(new Intent(Intent.ACTION_DIAL,
+                            Uri.fromParts("tel", contact, null))));
+            dialog.setNeutralButton(R.string.btn_sms, (d, w) -> {
+                Intent intent = new Intent(Intent.ACTION_SENDTO,
+                        Uri.fromParts("smsto", contact, null));
+                intent.putExtra("sms_body", message);
+                startContactApp(intent);
+            });
+        }
+        dialog.show();
+    }
+
+    private void startContactApp(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.toast_no_contact_app, Toast.LENGTH_SHORT).show();
         }
     }
 

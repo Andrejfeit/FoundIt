@@ -60,9 +60,14 @@ public class ItemRepository {
         return result.isEmpty() ? null : result.get(0);
     }
 
-    /** Items whose name contains the text (case-insensitive). */
+    /** Items whose name or location contains the text (case-insensitive). */
     public List<Item> searchByName(String text) {
         return search(text, null, null);
+    }
+
+    /** Items reported by this user, newest first. */
+    public List<Item> getByOwner(String username) {
+        return query(COL_OWNER + " = ?", new String[]{username});
     }
 
     public List<Item> filterByCategory(String category) {
@@ -79,13 +84,17 @@ public class ItemRepository {
         return search(nameText, category, date, StatusFilter.ALL);
     }
 
-    /** Combined search; any argument that is null or empty (or ALL) is ignored. */
+    /**
+     * Combined search; any argument that is null or empty (or ALL) is ignored.
+     * The text is matched against both the name and the location.
+     */
     public List<Item> search(@Nullable String nameText, @Nullable String category,
                              @Nullable String date, StatusFilter statusFilter) {
         List<String> conditions = new ArrayList<>();
         List<String> args = new ArrayList<>();
         if (!TextUtils.isEmpty(nameText)) {
-            conditions.add(COL_NAME + " LIKE ?");
+            conditions.add("(" + COL_NAME + " LIKE ? OR " + COL_LOCATION + " LIKE ?)");
+            args.add("%" + nameText + "%");
             args.add("%" + nameText + "%");
         }
         if (!TextUtils.isEmpty(category)) {

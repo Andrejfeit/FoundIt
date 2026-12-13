@@ -21,10 +21,15 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 /**
- * Main screen: Toolbar with an options menu and a BottomNavigationView that swaps
- * fragments inside the FrameLayout container.
+ * Main screen: Toolbar with an options menu (search and filter, add item, profile, switch
+ * between lost / found / map, logout) and a BottomNavigationView that swaps fragments inside
+ * the FrameLayout container.
  */
 public class MainActivity extends AppCompatActivity {
+
+    private BottomNavigationView bottomNavigation;
+    /** Set by the toolbar "Search" item so the new HomeFragment focuses its search box. */
+    private boolean focusSearchOnHome;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,12 +42,13 @@ public class MainActivity extends AppCompatActivity {
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
 
-        BottomNavigationView bottomNavigation = findViewById(R.id.bottom_navigation);
+        bottomNavigation = findViewById(R.id.bottom_navigation);
         bottomNavigation.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             Fragment fragment;
             if (id == R.id.nav_home) {
-                fragment = new HomeFragment();
+                fragment = HomeFragment.newInstance(focusSearchOnHome);
+                focusSearchOnHome = false;
             } else if (id == R.id.nav_lost) {
                 fragment = new LostFragment();
             } else if (id == R.id.nav_found) {
@@ -81,11 +87,37 @@ public class MainActivity extends AppCompatActivity {
         if (id == R.id.action_add_item) {
             startActivity(new Intent(this, AddItemActivity.class));
             return true;
+        } else if (id == R.id.action_search) {
+            openSearch();
+            return true;
+        } else if (id == R.id.action_profile) {
+            startActivity(new Intent(this, ProfileActivity.class));
+            return true;
+        } else if (id == R.id.action_show_lost) {
+            bottomNavigation.setSelectedItemId(R.id.nav_lost);
+            return true;
+        } else if (id == R.id.action_show_found) {
+            bottomNavigation.setSelectedItemId(R.id.nav_found);
+            return true;
+        } else if (id == R.id.action_show_map) {
+            bottomNavigation.setSelectedItemId(R.id.nav_locations);
+            return true;
         } else if (id == R.id.action_logout) {
             logout();
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    /** Search and the category/status/date filters live on the Home tab. */
+    private void openSearch() {
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+        if (current instanceof HomeFragment) {
+            ((HomeFragment) current).focusSearch();
+        } else {
+            focusSearchOnHome = true;
+            bottomNavigation.setSelectedItemId(R.id.nav_home);
+        }
     }
 
     private void logout() {

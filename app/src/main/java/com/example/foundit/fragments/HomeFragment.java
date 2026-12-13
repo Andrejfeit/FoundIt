@@ -4,6 +4,7 @@ import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.inputmethod.InputMethodManager;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -13,6 +14,7 @@ import android.widget.Spinner;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.example.foundit.AddItemActivity;
 import com.example.foundit.R;
@@ -33,6 +35,16 @@ import java.util.Locale;
 public class HomeFragment extends BaseItemListFragment {
 
     private static final String STATE_DATE = "filter_date";
+    private static final String ARG_FOCUS_SEARCH = "focus_search";
+
+    /** @param focusSearch true to put the cursor in the search box when the tab opens */
+    public static HomeFragment newInstance(boolean focusSearch) {
+        HomeFragment fragment = new HomeFragment();
+        Bundle args = new Bundle();
+        args.putBoolean(ARG_FOCUS_SEARCH, focusSearch);
+        fragment.setArguments(args);
+        return fragment;
+    }
 
     private String searchText = "";
     /** Null means "All categories". */
@@ -45,6 +57,7 @@ public class HomeFragment extends BaseItemListFragment {
 
     private Button dateButton;
     private Button clearDateButton;
+    private EditText searchInput;
 
     @Override
     protected int getTitleRes() {
@@ -60,7 +73,7 @@ public class HomeFragment extends BaseItemListFragment {
     protected void onViewReady(@NonNull View view) {
         view.findViewById(R.id.filter_bar).setVisibility(View.VISIBLE);
 
-        EditText searchInput = view.findViewById(R.id.search_input);
+        searchInput = view.findViewById(R.id.search_input);
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -127,6 +140,24 @@ public class HomeFragment extends BaseItemListFragment {
         dateButton.setOnClickListener(v -> pickDate());
         clearDateButton.setOnClickListener(v -> setDate(null));
         updateDateButtons();
+
+        if (getArguments() != null && getArguments().getBoolean(ARG_FOCUS_SEARCH)) {
+            getArguments().putBoolean(ARG_FOCUS_SEARCH, false); // only the first time
+            searchInput.post(this::focusSearch);
+        }
+    }
+
+    /** Toolbar "Search": puts the cursor in the search box and opens the keyboard. */
+    public void focusSearch() {
+        if (searchInput == null) {
+            return;
+        }
+        searchInput.requestFocus();
+        InputMethodManager imm = ContextCompat.getSystemService(requireContext(),
+                InputMethodManager.class);
+        if (imm != null) {
+            imm.showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT);
+        }
     }
 
     @Override

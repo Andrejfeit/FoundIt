@@ -30,6 +30,11 @@
     <!-- Main screen -->
     <string name="action_add_item">Add item</string>
     <string name="action_logout">Logout</string>
+    <string name="action_search">Search &amp; filter</string>
+    <string name="action_profile">My profile</string>
+    <string name="action_show_lost">Lost items</string>
+    <string name="action_show_found">Found items</string>
+    <string name="action_show_map">Map of locations</string>
     <string name="nav_home">Home</string>
     <string name="nav_lost">Lost</string>
     <string name="nav_found">Found</string>
@@ -39,7 +44,7 @@
     <string name="title_found">Found items</string>
     <string name="title_locations">Items by location</string>
     <string name="empty_items">No items to show yet</string>
-    <string name="hint_search">Search by name</string>
+    <string name="hint_search">Search by name or location</string>
     <string name="filter_all_categories">All categories</string>
     <string name="filter_any_date">Any date</string>
     <string name="filter_clear_date">Clear date</string>
@@ -62,6 +67,15 @@
         <item quantity="other">%d items</item>
     </plurals>
 
+    <!-- Profile -->
+    <string name="title_profile">My profile</string>
+    <string name="label_my_reports">My reports</string>
+    <string name="empty_my_reports">You haven\'t reported any items yet</string>
+    <string name="profile_no_contact">No contact details</string>
+    <string name="stat_lost">Lost</string>
+    <string name="stat_found">Found</string>
+    <string name="stat_resolved">Resolved</string>
+
     <!-- Details -->
     <string name="title_details">Item details</string>
     <string name="label_type">Type</string>
@@ -71,7 +85,6 @@
     <string name="label_description">Description</string>
     <string name="btn_contact">Contact</string>
     <string name="btn_mark_returned">Mark as returned</string>
-    <string name="toast_contact">Contacting the person who reported \"%1$s\"…</string>
     <string name="toast_marked_returned">\"%1$s\" marked as returned</string>
     <string name="label_resolved_on">Resolved on %1$s</string>
     <string name="label_returned_on">Returned to owner · resolved on %1$s</string>
@@ -94,8 +107,16 @@
     <string name="dialog_cancel">Cancel</string>
     <string name="toast_item_deleted">Item deleted</string>
     <string name="toast_item_not_found">This item no longer exists</string>
-    <string name="toast_contact_details">Contact %1$s: %2$s</string>
     <string name="toast_no_contact">No contact details for this item</string>
+    <string name="dialog_contact_title">Contact %1$s</string>
+    <string name="dialog_close">Close</string>
+    <string name="btn_call">Call</string>
+    <string name="btn_sms">SMS</string>
+    <string name="btn_email">Email</string>
+    <string name="contact_email_subject">FoundIt: %1$s</string>
+    <string name="contact_message_lost">Hi! I saw your FoundIt report about the lost item \"%1$s\". I think I found it.</string>
+    <string name="contact_message_found">Hi! I saw your FoundIt report about the found item \"%1$s\". I think it is mine.</string>
+    <string name="toast_no_contact_app">No app found to contact this person</string>
     <string name="content_desc_item_photo">Photo of the item</string>
 
     <!-- Add item -->
