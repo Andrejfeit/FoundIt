@@ -17,10 +17,12 @@ import com.example.foundit.adapters.ItemAdapter;
 import com.example.foundit.db.ItemRepository;
 import com.example.foundit.db.UserRepository;
 import com.example.foundit.models.Item;
+import com.example.foundit.models.User;
 import com.example.foundit.utils.InsetsHelper;
 import com.example.foundit.utils.SessionManager;
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -60,9 +62,16 @@ public class ProfileActivity extends AppCompatActivity {
         TextView usernameView = findViewById(R.id.profile_username);
         TextView contactView = findViewById(R.id.profile_contact);
         usernameView.setText(username);
-        String contact = new UserRepository(this).getContact(username);
-        contactView.setText(TextUtils.isEmpty(contact) ? getString(R.string.profile_no_contact)
-                : contact);
+        User user = new UserRepository(this).getUser(username);
+        List<String> contacts = new ArrayList<>();
+        if (user != null && !TextUtils.isEmpty(user.getPhone())) {
+            contacts.add(user.getPhone());
+        }
+        if (user != null && !TextUtils.isEmpty(user.getEmail())) {
+            contacts.add(user.getEmail());
+        }
+        contactView.setText(contacts.isEmpty() ? getString(R.string.profile_no_contact)
+                : TextUtils.join("\n", contacts));
 
         statLost = findViewById(R.id.stat_lost);
         statFound = findViewById(R.id.stat_found);

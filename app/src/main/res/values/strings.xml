@@ -6,7 +6,9 @@
     <string name="login_subtitle">Lost &amp; found in Skopje</string>
     <string name="register_title">Create an account</string>
     <string name="hint_username">Username</string>
-    <string name="hint_contact">Phone or email</string>
+    <string name="hint_phone">Phone number</string>
+    <string name="hint_email">Email</string>
+    <string name="helper_contact">Enter a phone number, an email, or both</string>
     <string name="hint_password">Password</string>
     <string name="hint_confirm_password">Confirm password</string>
     <string name="btn_login">Log in</string>
@@ -18,7 +20,8 @@
     <string name="error_username_taken">This username is already taken</string>
     <string name="error_username_invalid">Username must be 3–20 letters, digits or underscores</string>
     <string name="error_contact_required">Please enter a phone number or email</string>
-    <string name="error_contact_invalid">Please enter a valid phone number or email</string>
+    <string name="error_phone_invalid">Please enter a valid phone number</string>
+    <string name="error_email_invalid">Please enter a valid email address</string>
     <string name="error_password_required">Please enter your password</string>
     <string name="error_password_short">Password must be at least 6 characters</string>
     <string name="error_passwords_mismatch">Passwords do not match</string>
@@ -110,9 +113,9 @@
     <string name="toast_no_contact">No contact details for this item</string>
     <string name="dialog_contact_title">Contact %1$s</string>
     <string name="dialog_close">Close</string>
-    <string name="btn_call">Call</string>
-    <string name="btn_sms">SMS</string>
-    <string name="btn_email">Email</string>
+    <string name="contact_call">Call %1$s</string>
+    <string name="contact_sms">SMS %1$s</string>
+    <string name="contact_email">Email %1$s</string>
     <string name="contact_email_subject">FoundIt: %1$s</string>
     <string name="contact_message_lost">Hi! I saw your FoundIt report about the lost item \"%1$s\". I think I found it.</string>
     <string name="contact_message_found">Hi! I saw your FoundIt report about the found item \"%1$s\". I think it is mine.</string>

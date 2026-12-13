@@ -24,6 +24,7 @@ import com.example.foundit.adapters.ItemAdapter;
 import com.example.foundit.db.ItemRepository;
 import com.example.foundit.db.UserRepository;
 import com.example.foundit.models.Item;
+import com.example.foundit.models.User;
 import com.example.foundit.utils.InsetsHelper;
 import com.example.foundit.utils.SessionManager;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -263,43 +264,46 @@ public class DetailsActivity extends AppCompatActivity {
     }
 
     /**
-     * Shows the reporter's phone or email with buttons that open the dialer / SMS app or an
-     * email app, with a message about this item already filled in.
+     * Lists the ways to reach the reporter: call or SMS their phone, email them. The SMS and
+     * email open with a message about this item already filled in.
      */
     private void showContact() {
         String owner = item.getOwnerUsername();
-        String contact = owner == null ? null : new UserRepository(this).getContact(owner);
-        if (TextUtils.isEmpty(contact)) {
+        User user = owner == null ? null : new UserRepository(this).getUser(owner);
+        String phone = user == null ? null : user.getPhone();
+        String email = user == null ? null : user.getEmail();
+        if (TextUtils.isEmpty(phone) && TextUtils.isEmpty(email)) {
             Toast.makeText(this, R.string.toast_no_contact, Toast.LENGTH_SHORT).show();
             return;
         }
         String message = getString(item.getType() == Item.Type.LOST
                 ? R.string.contact_message_lost : R.string.contact_message_found, item.getName());
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_contact_title, owner))
-                .setMessage(contact)
-                .setNegativeButton(R.string.dialog_close, null);
-        if (contact.contains("@")) {
-            dialog.setPositiveButton(R.string.btn_email, (d, w) -> {
-                Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
-                intent.putExtra(Intent.EXTRA_EMAIL, new String[]{contact});
-                intent.putExtra(Intent.EXTRA_SUBJECT,
-                        getString(R.string.contact_email_subject, item.getName()));
-                intent.putExtra(Intent.EXTRA_TEXT, message);
-                startContactApp(intent);
-            });
-        } else {
-            dialog.setPositiveButton(R.string.btn_call, (d, w) ->
-                    startContactApp(new Intent(Intent.ACTION_DIAL,
-                            Uri.fromParts("tel", contact, null))));
-            dialog.setNeutralButton(R.string.btn_sms, (d, w) -> {
-                Intent intent = new Intent(Intent.ACTION_SENDTO,
-                        Uri.fromParts("smsto", contact, null));
-                intent.putExtra("sms_body", message);
-                startContactApp(intent);
-            });
+
+        List<CharSequence> labels = new ArrayList<>();
+        List<Intent> intents = new ArrayList<>();
+        if (!TextUtils.isEmpty(phone)) {
+            labels.add(getString(R.string.contact_call, phone));
+            intents.add(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)));
+            Intent sms = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone, null));
+            sms.putExtra("sms_body", message);
+            labels.add(getString(R.string.contact_sms, phone));
+            intents.add(sms);
         }
-        dialog.show();
+        if (!TextUtils.isEmpty(email)) {
+            Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+            mail.putExtra(Intent.EXTRA_EMAIL, new String[]{email});
+            mail.putExtra(Intent.EXTRA_SUBJECT,
+                    getString(R.string.contact_email_subject, item.getName()));
+            mail.putExtra(Intent.EXTRA_TEXT, message);
+            labels.add(getString(R.string.contact_email, email));
+            intents.add(mail);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_contact_title, owner))
+                .setItems(labels.toArray(new CharSequence[0]),
+                        (d, which) -> startContactApp(intents.get(which)))
+                .setNegativeButton(R.string.dialog_close, null)
+                .show();
     }
 
     private void startContactApp(Intent intent) {

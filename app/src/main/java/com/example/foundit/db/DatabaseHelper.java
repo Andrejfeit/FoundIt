@@ -12,8 +12,11 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "foundit.db";
-    /** 2: added status, matched_item_id and resolved_date. */
-    private static final int DATABASE_VERSION = 2;
+    /**
+     * 2: added status, matched_item_id and resolved_date.
+     * 3: users get separate phone/email; the sample items belong to the "demo" user.
+     */
+    private static final int DATABASE_VERSION = 3;
 
     public static final String TABLE_ITEMS = "items";
     public static final String COL_ID = "id";
@@ -36,7 +39,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String TABLE_USERS = "users";
     public static final String COL_USERNAME = "username";
     public static final String COL_PASSWORD = "password";
+    /** Old (v1/v2) single phone-or-email field, kept filled for compatibility. */
     public static final String COL_CONTACT = "contact";
+    public static final String COL_PHONE = "phone";
+    public static final String COL_EMAIL = "email";
+
+    /** Owner of the sample items, so "Contact" works on them. Can also log in. */
+    public static final String DEMO_USERNAME = "demo";
+    public static final String DEMO_PASSWORD = "demo123";
+    public static final String DEMO_PHONE = "+38970123456";
+    public static final String DEMO_EMAIL = "demo@foundit.mk";
 
     private static DatabaseHelper instance;
 
@@ -75,8 +87,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + COL_USERNAME + " TEXT NOT NULL UNIQUE, "
                 + COL_PASSWORD + " TEXT NOT NULL, "
-                + COL_CONTACT + " TEXT)");
+                + COL_CONTACT + " TEXT, "
+                + COL_PHONE + " TEXT, "
+                + COL_EMAIL + " TEXT)");
 
+        insertDemoUser(db);
         insertSeedData(db);
     }
 
@@ -99,9 +114,37 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             db.execSQL("UPDATE " + TABLE_ITEMS + " SET " + COL_STATUS + " = 'RETURNED'"
                     + " WHERE " + COL_RETURNED + " = 1");
         }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_PHONE + " TEXT");
+            db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " + COL_EMAIL + " TEXT");
+            // Split the old single contact field into email or phone.
+            db.execSQL("UPDATE " + TABLE_USERS + " SET " + COL_EMAIL + " = " + COL_CONTACT
+                    + " WHERE " + COL_CONTACT + " LIKE '%@%'");
+            db.execSQL("UPDATE " + TABLE_USERS + " SET " + COL_PHONE + " = " + COL_CONTACT
+                    + " WHERE " + COL_CONTACT + " IS NOT NULL AND " + COL_CONTACT
+                    + " NOT LIKE '%@%'");
+            insertDemoUser(db);
+            // Items without an owner are the sample items.
+            db.execSQL("UPDATE " + TABLE_ITEMS + " SET " + COL_OWNER + " = ? WHERE "
+                    + COL_OWNER + " IS NULL", new Object[]{DEMO_USERNAME});
+        }
     }
 
-    /** The items that used to live in FakeData. Oldest first, so the newest gets the highest id. */
+    /** Adds the demo user, unless someone already registered that username. */
+    private static void insertDemoUser(SQLiteDatabase db) {
+        ContentValues values = new ContentValues();
+        values.put(COL_USERNAME, DEMO_USERNAME);
+        values.put(COL_PASSWORD, UserRepository.hashPassword(DEMO_PASSWORD));
+        values.put(COL_CONTACT, DEMO_PHONE);
+        values.put(COL_PHONE, DEMO_PHONE);
+        values.put(COL_EMAIL, DEMO_EMAIL);
+        db.insertWithOnConflict(TABLE_USERS, null, values, SQLiteDatabase.CONFLICT_IGNORE);
+    }
+
+    /**
+     * The sample items (owned by the demo user). Oldest first, so the newest gets the
+     * highest id.
+     */
     private static void insertSeedData(SQLiteDatabase db) {
         seed(db, "Red scarf", "Red wool scarf, lost near the Stone Bridge.",
                 "Clothing", "12.11.2026", "Old Bazaar", "LOST", 42.0000, 21.4361);
@@ -130,6 +173,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_LONGITUDE, longitude);
         values.put(COL_TYPE, type);
         values.put(COL_RETURNED, 0);
+        values.put(COL_OWNER, DEMO_USERNAME);
         db.insert(TABLE_ITEMS, null, values);
     }
 }
